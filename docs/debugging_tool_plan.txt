@@ -1,0 +1,641 @@
+Proposal: A Purpose-Built CLI Debugging Controller for Python
+Working Title
+
+bottrace (placeholder)
+
+A composable, headless, command-line debugging controller for Python programs, designed for both humans and LLM agents.
+
+Problem Statement
+
+Modern Python codebases have outgrown static analysis as a primary means of understanding behavior. As systems become more dynamic, asynchronous, and layered, reasoning about execution purely by reading source code becomes impractical.
+
+Human developers naturally switch strategies:
+
+set breakpoints
+
+inspect call stacks
+
+observe runtime state
+
+trace execution paths
+
+LLM-based agents, however, remain largely confined to static techniques:
+
+grepping
+
+reading files
+
+inferring call graphs heuristically
+
+This leads to:
+
+loss of execution context
+
+hallucinated call paths
+
+incorrect mental models of control flow
+
+Existing debugging tools (e.g., pdb) are powerful but not agent-oriented:
+
+interactive
+
+stateful
+
+optimized for human eyes, not machine parsing
+
+Design Philosophy
+
+This tool embraces Unix-style composability and purpose-driven commands.
+
+Core principles:
+
+CLI-first, headless-only
+
+No UI
+
+No editor integration
+
+Works over SSH, CI, containers
+
+One command = one intent
+
+Trace execution
+
+Dump call stacks
+
+Step N instructions
+
+Capture state snapshots
+
+Text-only, structured output
+
+Human-readable
+
+Machine-parseable
+
+Pipeable via |, grep, jq, etc.
+
+Controller, not a debugger
+
+Wraps existing Python mechanisms (sys.settrace, pdb, faulthandler)
+
+Encodes best practices so agents don’t need to “learn” debugging
+
+Agent-friendly by default
+
+Deterministic output
+
+Explicit flags
+
+No hidden interactive state
+
+High-Level Architecture
+bottrace
+ ├── runner
+ │    └── executes target Python program
+ ├── tracer
+ │    └── sys.settrace-based instrumentation
+ ├── inspector
+ │    └── stack / locals / globals / exceptions
+ ├── formatter
+ │    └── text / JSON / line-oriented output
+ └── controller
+      └── maps CLI flags → debugging strategies
+
+
+Internally, bottrace knows:
+
+how to trace safely
+
+when to step vs continue
+
+how to summarize execution without flooding output
+
+The agent does not.
+
+Example CLI Usage
+1. Trace call flow only (no line noise)
+bottrace run app.py --calls
+
+
+Output:
+
+CALL main
+CALL load_config
+RETURN load_config
+CALL init_db
+CALL connect
+RETURN connect
+RETURN init_db
+
+2. Trace execution with depth control
+bottrace run app.py --trace --max-depth 5
+
+3. Dump call stack on exception
+bottrace run app.py --on-exception stack
+
+
+Output:
+
+Exception: KeyError('user_id')
+
+Stack:
+  handler() app/api.py:88
+  process_request() app/core.py:141
+  main() app/main.py:42
+
+4. Snapshot locals at a specific function
+bottrace run app.py --watch process_request
+
+5. Step N instructions, then dump state
+bottrace step app.py --steps 200
+
+6. Machine-friendly output for agents
+bottrace run app.py --calls --json | jq '.calls[] | select(.name=="process_request")'
+
+Key Commands (Proposed)
+bottrace run        # controlled execution
+bottrace trace      # line or call tracing
+bottrace stack      # stack inspection
+bottrace step       # bounded stepping
+bottrace watch      # function or file-level observation
+bottrace dump       # locals / globals / frames
+
+
+Each command:
+
+does exactly one thing
+
+produces predictable output
+
+terminates cleanly
+
+Output Formats
+
+Default: line-oriented text
+
+Optional:
+
+--json
+
+--ndjson (newline-delimited JSON)
+
+This allows:
+
+grep
+
+awk
+
+jq
+
+agent parsing
+
+replay / diffing
+
+Why This Works for Agents
+
+Agents excel when:
+
+tools are explicit
+
+options are enumerable
+
+output is structured
+
+state is observable
+
+They struggle when:
+
+context is implicit
+
+interaction is conversational
+
+output is optimized for humans only
+
+This design:
+
+offloads debugging expertise into the tool
+
+lets agents focus on interpretation, not mechanics
+
+mirrors how senior engineers actually debug
+
+Non-Goals
+
+No IDE integration
+
+No UI
+
+No attempt to replace full debuggers
+
+No teaching agents how debugging works internally
+
+This is not a debugger.
+It is a debugging controller.
+
+Why This Is Worth Building
+
+Python already exposes everything needed (sys.settrace, inspect, faulthandler)
+
+Existing tools are fragmented and human-centric
+
+Agents need execution truth, not better guessing
+
+Unix-style tools age well and compose endlessly
+
+This fills a real gap between:
+
+“read the code”
+and
+“understand what actually happened”
+
+Closing Thought
+
+You’re absolutely right to frame this as:
+
+“Teach the agent how to use a tool — not how the tool works.”
+
+That’s the same abstraction leap Unix made decades ago.
+And it’s exactly the leap agents need now.
+
+If you want, next we can:
+
+refine the CLI spec
+
+design the output schema
+
+or sketch a minimal v0 implementation plan (very doable)
+
+This is a solid idea — and a very you one.
+
+I'd like to take the proposal from this chat and deliver it to a Codex or Claude Code, and have them refine it. Create a specification at the level of detail that you think is needed to convey the concept, not the specifics about interfaces and schemas. I think the minimal v0 implementation plan is doable, and just know that this will be a hand off document that my agents will return to for alignment until it is fully built out.
+
+Below is a handoff spec you can paste directly into Codex / Claude Code. It’s concept-level alignment + a minimal v0 build plan, without getting lost in schemas or perfect interface bikeshedding.
+
+Project Handoff Spec: Headless CLI Debugging Controller for Python
+Working Name
+
+bottrace (placeholder)
+
+One-liner
+
+A Unix-composable, headless CLI tool that controls and automates Python debugging/tracing techniques (call stack, execution trace, exception snapshots) so both humans and LLM agents can understand real runtime behavior without IDEs.
+
+1) Background / Motivation
+
+We’re doing agent-driven software engineering on Python codebases. The workflow is currently “static”:
+
+grep for symbols / terms
+
+open the surrounding code
+
+infer call paths
+
+write fixes/tests/logging
+
+As complexity increases, this breaks down because static reading loses:
+
+actual call order
+
+dynamic dispatch / runtime conditions
+
+stack context across modules
+
+async / indirect invocation paths
+
+state evolution over time
+
+Humans switch to runtime debugging (breakpoints, stepping, call stack inspection). Agents generally don’t, largely because:
+
+debuggers are interactive and stateful
+
+output is human-oriented and hard to parse
+
+teaching “how debugging works” is high-friction
+
+The solution is not to teach an agent how to debug. The solution is to give agents a purpose-built CLI tool that already knows the debugging tricks and emits machine-friendly output.
+
+2) Core Philosophy (Non-negotiable)
+
+CLI-first / headless-only
+
+Must work in SSH, CI, containers, no GUI/IDE.
+
+Must be usable entirely from the shell.
+
+Unix composability
+
+Output must be pipeable and filterable with standard tools.
+
+Prefer stable, predictable, line-oriented output.
+
+Intent-based commands
+
+Each command does one coherent job.
+
+Avoid “mega interactive sessions” as the primary interface.
+
+Controller, not a new debugger
+
+Leverage existing Python primitives:
+
+sys.settrace() (execution events)
+
+pdb / pdb++ (optional interactive fallback)
+
+faulthandler (stack dumps on hang/exception)
+
+inspect / frame APIs (locals, filenames, line numbers)
+
+Agent-friendly by default
+
+Deterministic output.
+
+Minimal prompts / minimal hidden state.
+
+Easy to reason about as a tool call.
+
+3) Goals
+Primary Goal
+
+Provide a single CLI that can answer:
+
+“What is the actual call path to reach X?”
+
+“What functions ran, in what order?”
+
+“What was the stack and local state when it failed?”
+
+“Where is time being spent / where are loops repeating?”
+
+“Show me a bounded trace so output doesn’t explode.”
+
+Secondary Goal
+
+Enable an LLM agent workflow where the agent can:
+
+run bottrace with a clear intent
+
+parse the output
+
+refine hypotheses
+
+rerun with narrower scope
+
+converge on root cause faster than static analysis alone
+
+4) Non-goals (Important)
+
+No IDE integration, no VSCode control.
+
+No UI (TUI optional only if it’s strictly text and adds real value, but v0 should not depend on it).
+
+No attempt to replace professional profilers or full debuggers.
+
+No fancy “perfect call graph” claims—focus on practical traces and snapshots.
+
+Don’t over-engineer schemas or plugin systems in v0.
+
+5) Target Users
+
+A human developer working on Linux who wants CLI debugging without opening an IDE.
+
+An LLM agent (Codex/Claude Code) that can call shell tools and reason on the output.
+
+6) Core Use Cases (must support in v0)
+
+Call-only trace
+
+Show function call/return events (minimal noise).
+
+Bounded by depth and/or module filters.
+
+Exception snapshot
+
+If the program throws, output:
+
+exception type + message
+
+stack trace
+
+optionally locals for top N frames (guarded by size limits)
+
+Bounded run
+
+Limit trace volume (time limit, max events, max lines, max depth).
+
+Must not flood the terminal indefinitely.
+
+Narrowing controls
+
+Basic include/exclude:
+
+by module/package prefix
+
+by file path prefix
+
+by function name pattern (optional but helpful)
+
+The tool should help focus on “our code” vs site-packages noise.
+
+Works on scripts and modules
+
+Run script.py
+
+Or run a module entrypoint (python -m package.module equivalent)
+
+7) Optional v0 Features (nice-to-have)
+
+“Hang dump”: if runtime exceeds a timeout, dump stacks of all threads (faulthandler-style).
+
+Basic “repetition hinting”: detect repeated call sequences and summarize (“this block repeated 10,000x”).
+
+Output mode switch: human text vs machine-friendly (but keep v0 simple—line-oriented text can be enough).
+
+8) Design Constraints / Guardrails
+
+Must run on Ubuntu Linux.
+
+Must run under typical Python 3.x environments.
+
+Must not require privileged access.
+
+Must degrade gracefully if tracing overhead is large (warn; allow narrowing).
+
+Must be safe-ish by default:
+
+Locals dumping can leak secrets; provide a big warning + allow opt-in.
+
+9) Proposed Command Shape (Conceptual, not final)
+
+We want a small set of intent-based subcommands. Names are flexible; behavior is not.
+
+Examples of intents:
+
+run with --calls
+
+run with --trace (line tracing)
+
+run with --on-exception snapshot
+
+run with --timeout → stack dump
+
+Keep the CLI surface area modest. v0 can be “one command with flags” if that’s faster, as long as intents are clear.
+
+10) Implementation Approach (How it should work)
+Core engine
+
+Use sys.settrace() to collect events:
+
+call
+
+return
+
+exception
+
+(line optional for v0; can be expensive)
+
+Filtering
+
+Filter early (inside trace function) to avoid overhead.
+
+Filter by filename/module prefix for “project code”.
+
+Output writer
+
+Stream output as it happens (don’t buffer huge traces).
+
+Apply hard caps:
+
+max events
+
+max runtime seconds
+
+max depth
+
+Exception handling
+
+Wrap execution so uncaught exceptions trigger snapshot mode.
+
+Snapshot includes stack, and optionally locals for top frame(s).
+
+Runner
+
+Provide a way to execute:
+
+script path
+
+module entrypoint
+
+v0 can implement “script path” first if needed.
+
+11) Minimal v0 Implementation Plan (Do this first)
+Phase 0: Skeleton
+
+Build CLI scaffolding (argparse/click/typer—choose simplest).
+
+Implement “run a python file” baseline.
+
+Phase 1: Call-only tracing
+
+Implement sys.settrace hook for call/return.
+
+Print CALL func file:line and RETURN func.
+
+Add depth limiting.
+
+Add include/exclude by file prefix.
+
+Phase 2: Exception snapshot
+
+Catch uncaught exceptions.
+
+Print stack.
+
+Optionally print locals for top 1–2 frames (size-limited).
+
+Add a flag to disable locals by default.
+
+Phase 3: Bounded execution
+
+Add:
+
+--timeout N (terminate or dump stacks)
+
+--max-events N (stop tracing + exit nonzero)
+
+Ensure no infinite output.
+
+Phase 4: “Module noise control”
+
+Improve defaults to exclude site-packages unless included.
+
+Confirm it works on a real project with dependencies.
+
+Deliverables for v0
+
+Installable package (pip install -e . workable).
+
+README with 5–8 example commands.
+
+A few smoke tests (can be tiny scripts) proving:
+
+call trace works
+
+exception snapshot works
+
+filters work
+
+caps work
+
+12) Validation Criteria (How we know it succeeded)
+
+A) Human workflow
+
+I can run it from terminal against a real repo and quickly see:
+
+what called what
+
+where it failed
+
+a bounded trace without drowning
+
+B) Agent workflow
+
+An LLM can be instructed:
+
+“run call trace, then narrow to module X, then rerun”
+
+Output is stable enough to parse and reason about.
+
+C) Practicality
+
+Doesn’t require IDE, doesn’t require UI automation.
+
+Doesn’t create huge files or overwhelm stdout by default.
+
+13) Future Extensions (Not for v0, but keep in mind)
+
+NDJSON/JSON output mode for richer parsing
+
+Line-level tracing with sampling
+
+Async task tracing / context propagation
+
+Call graph export
+
+Pytest integration (run pytest, trace only failing test)
+
+Attach to running process (harder; likely v2+)
+
+14) Tone / Build Guidance for Agents
+
+Avoid over-engineering.
+
+Optimize for “useful tomorrow” rather than perfect architecture.
+
+Keep the interface minimal and stable.
+
+Put the debugging expertise inside the tool, not in documentation.
+
+Every new feature should have an example command and a reason.
