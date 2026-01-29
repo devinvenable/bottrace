@@ -1,10 +1,20 @@
 """Script runner for bottrace."""
 
 import runpy
+import signal
 import sys
 from pathlib import Path
 
 from bottrace.tracer import install_call_tracer, stop_tracer
+
+# Exit code for timeout (matches Unix timeout command)
+EXIT_TIMEOUT = 124
+
+
+class TimeoutError(Exception):
+    """Raised when script execution times out."""
+
+    pass
 
 
 def run_script(
@@ -13,6 +23,8 @@ def run_script(
     trace_calls: bool = False,
     on_exception: str | None = None,
     capture_locals: bool = False,
+    timeout: int | None = None,
+    max_events: int | None = None,
 ) -> int:
     """
     Run a Python script with the given arguments.
@@ -23,9 +35,11 @@ def run_script(
         trace_calls: Whether to emit call/return trace events.
         on_exception: Action to take on uncaught exception (e.g., 'snapshot').
         capture_locals: Whether to capture locals in exception snapshots.
+        timeout: Kill execution after N seconds.
+        max_events: Stop tracing after N events.
 
     Returns:
-        Exit code from the script (0 on success, 1 on error).
+        Exit code from the script (0 on success, 1 on error, 124 on timeout).
     """
     script_args = script_args or []
 
@@ -44,13 +58,36 @@ def run_script(
     sys.argv = [str(path.resolve())] + script_args
     previous_trace = sys.gettrace()
 
+    # Set up timeout handler if requested
+    timed_out = False
+    timeout_stack = []
+
+    def timeout_handler(signum, frame):
+        nonlocal timed_out, timeout_stack
+        timed_out = True
+        # Capture stack frames before raising
+        import traceback as tb
+
+        timeout_stack = tb.extract_stack(frame)
+        raise TimeoutError()
+
+    if timeout is not None:
+        signal.signal(signal.SIGALRM, timeout_handler)
+        signal.alarm(timeout)
+
     try:
         if trace_calls:
             include_prefixes = [str(path.parent.resolve())]
-            install_call_tracer(include_prefixes)
+            install_call_tracer(include_prefixes, max_events=max_events)
         # Run the script using runpy, which handles __name__ == "__main__" correctly
         runpy.run_path(str(path), run_name="__main__")
         return 0
+    except TimeoutError:
+        print(f"TIMEOUT after {timeout}s - dumping stacks:")
+        print("Thread MainThread:")
+        for frame_info in reversed(timeout_stack):
+            print(f"  {frame_info.name}() {frame_info.filename}:{frame_info.lineno}")
+        return EXIT_TIMEOUT
     except SystemExit as e:
         # Script called sys.exit() - propagate the exit code
         if e.code is None:
@@ -64,11 +101,14 @@ def run_script(
         # Uncaught exception in the script
         if on_exception == "snapshot":
             from bottrace.inspector import print_exception_snapshot
+
             print_exception_snapshot(e, capture_locals=capture_locals)
         else:
             print(f"bottrace: error: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
     finally:
+        if timeout is not None:
+            signal.alarm(0)  # Cancel any pending alarm
         if trace_calls:
             stop_tracer()
             sys.settrace(previous_trace)
