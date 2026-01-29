@@ -86,3 +86,20 @@ def test_bottrace_run_nonexistent_script():
     )
     assert result.returncode == 1
     assert "not found" in result.stderr
+
+
+def test_bottrace_run_calls():
+    """Test call tracing output for a simple script."""
+    call_script = EXAMPLES_DIR / "calls.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(call_script), "--calls"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "CALL main" in result.stdout
+    assert "CALL outer" in result.stdout
+    assert "CALL inner" in result.stdout
+    assert "RETURN inner" in result.stdout
+    assert "RETURN outer" in result.stdout
+    assert "RETURN main" in result.stdout
