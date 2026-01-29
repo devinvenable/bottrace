@@ -4,7 +4,7 @@
 
 def inner() -> int:
     """Return a constant value."""
-    return 1
+    return 0
 
 
 def outer() -> int:

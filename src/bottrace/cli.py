@@ -32,14 +32,14 @@ def main() -> int:
         help="Path to the Python script to run",
     )
     run_parser.add_argument(
-        "args",
-        nargs=argparse.REMAINDER,
-        help="Arguments to pass to the script",
-    )
-    run_parser.add_argument(
         "--calls",
         action="store_true",
         help="Enable call/return tracing",
+    )
+    run_parser.add_argument(
+        "args",
+        nargs=argparse.REMAINDER,
+        help="Arguments to pass to the script",
     )
 
     args = parser.parse_args()
