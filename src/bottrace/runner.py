@@ -84,6 +84,7 @@ def run_script(
     script_args: list[str] | None = None,
     trace_calls: bool = False,
     count_calls: bool = False,
+    call_counts_limit: int = 10,
     on_exception: str | None = None,
     capture_locals: bool = False,
     timeout: int | None = None,
@@ -101,6 +102,7 @@ def run_script(
         script_args: Optional list of arguments to pass to the script.
         trace_calls: Whether to emit call/return trace events.
         count_calls: Whether to aggregate and report call frequencies.
+        call_counts_limit: Max number of top calls to report.
         on_exception: Action to take on uncaught exception (e.g., 'snapshot').
         capture_locals: Whether to capture locals in exception snapshots.
         timeout: Kill execution after N seconds.
@@ -151,6 +153,7 @@ def run_script(
                 max_events=max_events,
                 max_depth=max_depth,
                 count_calls=count_calls,
+                call_counts_limit=call_counts_limit,
                 trace_calls=trace_calls,
                 no_comprehensions=no_comprehensions,
             )

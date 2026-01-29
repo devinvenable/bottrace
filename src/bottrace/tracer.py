@@ -24,6 +24,7 @@ class CallTracer:
         max_events: int | None = None,
         max_depth: int | None = None,
         count_calls: bool = False,
+        call_counts_limit: int = 10,
         trace_calls: bool = True,
         no_comprehensions: bool = False,
     ) -> None:
@@ -33,6 +34,7 @@ class CallTracer:
         self._max_events = max_events
         self._max_depth = max_depth
         self._count_calls = count_calls
+        self._call_counts_limit = call_counts_limit
         self._trace_calls = trace_calls
         self._no_comprehensions = no_comprehensions
         self._event_count = 0
@@ -105,10 +107,10 @@ class CallTracer:
         if not self._counts:
             return
 
-        print("\nCall Counts (Top 10):", file=self._stream)
+        print(f"\nCall Counts (Top {self._call_counts_limit}):", file=self._stream)
         # Sort by count descending
         sorted_counts = sorted(self._counts.items(), key=lambda x: x[1], reverse=True)
-        for (func, fname, line), count in sorted_counts[:10]:
+        for (func, fname, line), count in sorted_counts[: self._call_counts_limit]:
             print(f"{count:4d} calls to {func} ({fname}:{line})", file=self._stream)
 
 
@@ -119,6 +121,7 @@ def install_call_tracer(
     max_events: int | None = None,
     max_depth: int | None = None,
     count_calls: bool = False,
+    call_counts_limit: int = 10,
     trace_calls: bool = True,
     no_comprehensions: bool = False,
 ) -> CallTracer:
@@ -130,6 +133,7 @@ def install_call_tracer(
         max_events=max_events,
         max_depth=max_depth,
         count_calls=count_calls,
+        call_counts_limit=call_counts_limit,
         trace_calls=trace_calls,
         no_comprehensions=no_comprehensions,
     )
