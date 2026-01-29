@@ -11,6 +11,8 @@ def run_script(
     script_path: str,
     script_args: list[str] | None = None,
     trace_calls: bool = False,
+    on_exception: str | None = None,
+    capture_locals: bool = False,
 ) -> int:
     """
     Run a Python script with the given arguments.
@@ -19,6 +21,8 @@ def run_script(
         script_path: Path to the Python script to execute.
         script_args: Optional list of arguments to pass to the script.
         trace_calls: Whether to emit call/return trace events.
+        on_exception: Action to take on uncaught exception (e.g., 'snapshot').
+        capture_locals: Whether to capture locals in exception snapshots.
 
     Returns:
         Exit code from the script (0 on success, 1 on error).
@@ -58,7 +62,11 @@ def run_script(
         return 1
     except Exception as e:
         # Uncaught exception in the script
-        print(f"bottrace: error: {type(e).__name__}: {e}", file=sys.stderr)
+        if on_exception == "snapshot":
+            from bottrace.inspector import print_exception_snapshot
+            print_exception_snapshot(e, capture_locals=capture_locals)
+        else:
+            print(f"bottrace: error: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
     finally:
         if trace_calls:
