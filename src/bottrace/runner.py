@@ -25,6 +25,9 @@ def run_script(
     capture_locals: bool = False,
     timeout: int | None = None,
     max_events: int | None = None,
+    max_depth: int | None = None,
+    include_prefixes: list[str] | None = None,
+    exclude_prefixes: list[str] | None = None,
 ) -> int:
     """
     Run a Python script with the given arguments.
@@ -37,6 +40,9 @@ def run_script(
         capture_locals: Whether to capture locals in exception snapshots.
         timeout: Kill execution after N seconds.
         max_events: Stop tracing after N events.
+        max_depth: Limit trace depth to N levels.
+        include_prefixes: Additional prefixes to include in tracing.
+        exclude_prefixes: Prefixes to exclude from tracing.
 
     Returns:
         Exit code from the script (0 on success, 1 on error, 124 on timeout).
@@ -77,8 +83,16 @@ def run_script(
 
     try:
         if trace_calls:
-            include_prefixes = [str(path.parent.resolve())]
-            install_call_tracer(include_prefixes, max_events=max_events)
+            # Default: include script's directory
+            default_include = [str(path.parent.resolve())]
+            # Combine default with user-provided includes
+            all_includes = default_include + (include_prefixes or [])
+            install_call_tracer(
+                all_includes,
+                exclude_prefixes=exclude_prefixes,
+                max_events=max_events,
+                max_depth=max_depth,
+            )
         # Run the script using runpy, which handles __name__ == "__main__" correctly
         runpy.run_path(str(path), run_name="__main__")
         return 0
