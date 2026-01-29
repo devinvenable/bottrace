@@ -1,0 +1,88 @@
+"""Tests for bottrace CLI."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+
+EXAMPLES_DIR = Path(__file__).parent.parent / "examples"
+
+
+def test_bottrace_help():
+    """Test that bottrace --help works."""
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "--help"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "bottrace" in result.stdout
+    assert "run" in result.stdout
+
+
+def test_bottrace_version():
+    """Test that bottrace --version works."""
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "--version"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "0.1.0" in result.stdout
+
+
+def test_bottrace_run_help():
+    """Test that bottrace run --help works."""
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", "--help"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "script" in result.stdout
+
+
+def test_bottrace_run_basic():
+    """Test running a simple script."""
+    hello_script = EXAMPLES_DIR / "hello.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(hello_script)],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "Hello, world!" in result.stdout
+
+
+def test_bottrace_run_with_args():
+    """Test running a script with arguments."""
+    hello_script = EXAMPLES_DIR / "hello.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(hello_script), "--name", "Test"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "Hello, Test!" in result.stdout
+
+
+def test_bottrace_run_exit_code():
+    """Test that script exit codes are propagated."""
+    hello_script = EXAMPLES_DIR / "hello.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(hello_script), "--exit-code", "42"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 42
+
+
+def test_bottrace_run_nonexistent_script():
+    """Test running a nonexistent script."""
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", "nonexistent.py"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 1
+    assert "not found" in result.stderr

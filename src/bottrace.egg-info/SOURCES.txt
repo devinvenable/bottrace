@@ -1,0 +1,11 @@
+pyproject.toml
+docs/debugging_tool_plan.txt
+src/bottrace/__init__.py
+src/bottrace/__main__.py
+src/bottrace/cli.py
+src/bottrace/runner.py
+src/bottrace.egg-info/PKG-INFO
+src/bottrace.egg-info/SOURCES.txt
+src/bottrace.egg-info/dependency_links.txt
+src/bottrace.egg-info/entry_points.txt
+src/bottrace.egg-info/top_level.txt
