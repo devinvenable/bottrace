@@ -36,6 +36,11 @@ def main() -> int:
         nargs=argparse.REMAINDER,
         help="Arguments to pass to the script",
     )
+    run_parser.add_argument(
+        "--calls",
+        action="store_true",
+        help="Enable call/return tracing",
+    )
 
     args = parser.parse_args()
 
@@ -44,7 +49,7 @@ def main() -> int:
         return 0
 
     if args.command == "run":
-        return run_script(args.script, args.args)
+        return run_script(args.script, args.args, trace_calls=args.calls)
 
     return 0
 
