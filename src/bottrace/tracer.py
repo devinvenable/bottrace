@@ -25,6 +25,7 @@ class CallTracer:
         max_depth: int | None = None,
         count_calls: bool = False,
         trace_calls: bool = True,
+        no_comprehensions: bool = False,
     ) -> None:
         self._include_prefixes = [os.path.abspath(p) for p in include_prefixes]
         self._exclude_prefixes = [os.path.abspath(p) for p in (exclude_prefixes or [])]
@@ -33,10 +34,12 @@ class CallTracer:
         self._max_depth = max_depth
         self._count_calls = count_calls
         self._trace_calls = trace_calls
+        self._no_comprehensions = no_comprehensions
         self._event_count = 0
         self._current_depth = 0
         self._limit_reached = False
         self._counts: dict[tuple[str, str, int], int] = {}
+        self._comprehension_names = {"<listcomp>", "<dictcomp>", "<setcomp>", "<genexpr>"}
 
     def _is_included(self, filename: str) -> bool:
         if not filename or filename.startswith("<"):
@@ -61,6 +64,9 @@ class CallTracer:
 
         filename = frame.f_code.co_filename
         if not self._is_included(filename):
+            return self.trace
+
+        if self._no_comprehensions and frame.f_code.co_name in self._comprehension_names:
             return self.trace
 
         # Check event limit before emitting
@@ -114,6 +120,7 @@ def install_call_tracer(
     max_depth: int | None = None,
     count_calls: bool = False,
     trace_calls: bool = True,
+    no_comprehensions: bool = False,
 ) -> CallTracer:
     """Install call-only tracing and return the tracer instance."""
     tracer = CallTracer(
@@ -124,6 +131,7 @@ def install_call_tracer(
         max_depth=max_depth,
         count_calls=count_calls,
         trace_calls=trace_calls,
+        no_comprehensions=no_comprehensions,
     )
     sys.settrace(tracer.trace)
     return tracer

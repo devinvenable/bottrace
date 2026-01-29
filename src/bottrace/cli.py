@@ -20,6 +20,7 @@ class RunFlags:
         self.max_depth = None
         self.include_prefixes = []
         self.exclude_prefixes = []
+        self.no_comprehensions = False
 
 
 def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
@@ -93,6 +94,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
             else:
                 remaining.append(token)
                 i += 1
+        elif token == "--no-comprehensions":
+            flags.no_comprehensions = True
+            i += 1
         else:
             remaining.append(token)
             i += 1
@@ -175,6 +179,11 @@ def main() -> int:
         help="Exclude files matching prefix (can be repeated)",
     )
     run_parser.add_argument(
+        "--no-comprehensions",
+        action="store_true",
+        help="Skip tracing list/dict/set comprehensions and generator expressions",
+    )
+    run_parser.add_argument(
         "args",
         nargs=argparse.REMAINDER,
         help="Arguments to pass to the script",
@@ -206,6 +215,7 @@ def main() -> int:
             max_depth=flags.max_depth,
             include_prefixes=flags.include_prefixes or None,
             exclude_prefixes=flags.exclude_prefixes or None,
+            no_comprehensions=flags.no_comprehensions,
         )
 
     return 0
