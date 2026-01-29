@@ -21,6 +21,7 @@ def run_script(
     script_path: str,
     script_args: list[str] | None = None,
     trace_calls: bool = False,
+    count_calls: bool = False,
     on_exception: str | None = None,
     capture_locals: bool = False,
     timeout: int | None = None,
@@ -33,6 +34,7 @@ def run_script(
         script_path: Path to the Python script to execute.
         script_args: Optional list of arguments to pass to the script.
         trace_calls: Whether to emit call/return trace events.
+        count_calls: Whether to aggregate and report call frequencies.
         on_exception: Action to take on uncaught exception (e.g., 'snapshot').
         capture_locals: Whether to capture locals in exception snapshots.
         timeout: Kill execution after N seconds.
@@ -75,10 +77,16 @@ def run_script(
         signal.signal(signal.SIGALRM, timeout_handler)
         signal.alarm(timeout)
 
+    tracer = None
     try:
-        if trace_calls:
+        if trace_calls or count_calls:
             include_prefixes = [str(path.parent.resolve())]
-            install_call_tracer(include_prefixes, max_events=max_events)
+            tracer = install_call_tracer(
+                include_prefixes,
+                max_events=max_events,
+                count_calls=count_calls,
+                trace_calls=trace_calls,
+            )
         # Run the script using runpy, which handles __name__ == "__main__" correctly
         runpy.run_path(str(path), run_name="__main__")
         return 0
@@ -109,7 +117,9 @@ def run_script(
     finally:
         if timeout is not None:
             signal.alarm(0)  # Cancel any pending alarm
-        if trace_calls:
+        if tracer:
             stop_tracer()
             sys.settrace(previous_trace)
+            if count_calls:
+                tracer.print_summary()
         sys.argv = original_argv
