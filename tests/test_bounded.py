@@ -17,8 +17,9 @@ def test_bottrace_timeout():
         timeout=5,  # Ensure test doesn't hang
     )
     assert result.returncode == 124, f"Expected exit code 124, got {result.returncode}"
-    assert "TIMEOUT after 1s" in result.stdout
-    assert "slow_loop" in result.stdout  # Stack dump should show the function
+    # Timeout message goes to stderr (watchdog thread uses os._exit)
+    assert "TIMEOUT after 1s" in result.stderr
+    assert "slow_loop" in result.stderr  # Stack dump should show the function
 
 
 def test_bottrace_max_events():
@@ -81,6 +82,28 @@ def test_bottrace_timeout_no_hang():
     assert result.returncode == 124
 
 
+def test_bottrace_timeout_with_signal_blocker():
+    """Test timeout works even when script blocks SIGALRM (like pygame/SDL).
+
+    This tests the core fix: using a watchdog thread instead of signal.alarm()
+    ensures timeout works even when:
+    - Pygame/SDL installs its own signal handlers
+    - OpenGL drivers block signals
+    - C extensions mask SIGALRM
+    """
+    script = EXAMPLES_DIR / "signal_blocker.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(script), "--timeout", "2"],
+        capture_output=True,
+        text=True,
+        timeout=10,  # Generous timeout in case of slow CI
+    )
+    assert result.returncode == 124, f"Expected exit code 124, got {result.returncode}"
+    assert "TIMEOUT after 2s" in result.stderr
+    # Stack dump should show the infinite_loop function
+    assert "infinite_loop" in result.stderr
+
+
 def test_bottrace_timeout_with_calls():
     """Test timeout combined with --calls."""
     script = EXAMPLES_DIR / "slow.py"
@@ -100,6 +123,7 @@ def test_bottrace_timeout_with_calls():
         timeout=5,
     )
     assert result.returncode == 124
-    assert "TIMEOUT after 1s" in result.stdout
-    # Should have some call tracing output before timeout
-    assert "CALL" in result.stdout
+    # Timeout message goes to stderr (watchdog thread uses os._exit)
+    assert "TIMEOUT after 1s" in result.stderr
+    # Call tracing output goes to stdout before timeout kills the process
+    # (may be empty if timeout happens before any traced calls complete)

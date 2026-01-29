@@ -1,8 +1,10 @@
 """Script runner for bottrace."""
 
+import os
 import runpy
-import signal
 import sys
+import threading
+import traceback
 from pathlib import Path
 
 from bottrace.tracer import install_call_tracer, stop_tracer
@@ -15,6 +17,66 @@ class TimeoutError(Exception):
     """Raised when script execution times out."""
 
     pass
+
+
+class WatchdogTimeout:
+    """
+    Watchdog thread that enforces timeout by calling os._exit().
+
+    Unlike signal.SIGALRM, this works even when:
+    - Pygame/SDL installs its own signal handlers
+    - OpenGL drivers block signals
+    - C extensions mask SIGALRM
+    """
+
+    def __init__(self, timeout_seconds: int, main_thread_id: int):
+        self.timeout_seconds = timeout_seconds
+        self.main_thread_id = main_thread_id
+        self.cancelled = threading.Event()
+        self._thread = None
+        self._stack_dump = None
+
+    def start(self):
+        """Start the watchdog thread."""
+        self._thread = threading.Thread(target=self._watchdog, daemon=True)
+        self._thread.start()
+
+    def cancel(self):
+        """Cancel the watchdog."""
+        self.cancelled.set()
+
+    def _capture_stack(self):
+        """Capture the main thread's stack trace."""
+        frames = sys._current_frames()
+        main_frame = frames.get(self.main_thread_id)
+        if main_frame:
+            self._stack_dump = traceback.extract_stack(main_frame)
+        return self._stack_dump
+
+    def _watchdog(self):
+        """Watchdog thread: sleep, then terminate if not cancelled."""
+        # Wait for timeout or cancellation
+        if self.cancelled.wait(timeout=self.timeout_seconds):
+            # Cancelled - normal exit
+            return
+
+        # Timeout reached - capture stack and terminate
+        stack = self._capture_stack()
+
+        # Print timeout message to stderr
+        print(f"TIMEOUT after {self.timeout_seconds}s - dumping stacks:", file=sys.stderr)
+        print("Thread MainThread:", file=sys.stderr)
+        if stack:
+            for frame_info in reversed(stack):
+                print(f"  {frame_info.name}() {frame_info.filename}:{frame_info.lineno}", file=sys.stderr)
+        else:
+            print("  (could not capture stack)", file=sys.stderr)
+
+        # Flush stderr to ensure output is visible
+        sys.stderr.flush()
+
+        # Hard exit - bypasses cleanup but guaranteed to terminate
+        os._exit(EXIT_TIMEOUT)
 
 
 def run_script(
@@ -66,22 +128,13 @@ def run_script(
     sys.argv = [str(path.resolve())] + script_args
     previous_trace = sys.gettrace()
 
-    # Set up timeout handler if requested
-    timed_out = False
-    timeout_stack = []
-
-    def timeout_handler(signum, frame):
-        nonlocal timed_out, timeout_stack
-        timed_out = True
-        # Capture stack frames before raising
-        import traceback as tb
-
-        timeout_stack = tb.extract_stack(frame)
-        raise TimeoutError()
-
+    # Set up watchdog timeout if requested
+    # Uses a daemon thread + os._exit() instead of signal.SIGALRM because
+    # signals get blocked/overridden by pygame/SDL/OpenGL/C extensions
+    watchdog = None
     if timeout is not None:
-        signal.signal(signal.SIGALRM, timeout_handler)
-        signal.alarm(timeout)
+        watchdog = WatchdogTimeout(timeout, threading.get_ident())
+        watchdog.start()
 
     tracer = None
     try:
@@ -101,12 +154,6 @@ def run_script(
         # Run the script using runpy, which handles __name__ == "__main__" correctly
         runpy.run_path(str(path), run_name="__main__")
         return 0
-    except TimeoutError:
-        print(f"TIMEOUT after {timeout}s - dumping stacks:")
-        print("Thread MainThread:")
-        for frame_info in reversed(timeout_stack):
-            print(f"  {frame_info.name}() {frame_info.filename}:{frame_info.lineno}")
-        return EXIT_TIMEOUT
     except SystemExit as e:
         # Script called sys.exit() - propagate the exit code
         if e.code is None:
@@ -126,8 +173,8 @@ def run_script(
             print(f"bottrace: error: {type(e).__name__}: {e}", file=sys.stderr)
         return 1
     finally:
-        if timeout is not None:
-            signal.alarm(0)  # Cancel any pending alarm
+        if watchdog is not None:
+            watchdog.cancel()
         if tracer:
             stop_tracer()
             sys.settrace(previous_trace)
