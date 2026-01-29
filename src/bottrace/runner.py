@@ -91,6 +91,7 @@ def run_script(
     max_depth: int | None = None,
     include_prefixes: list[str] | None = None,
     exclude_prefixes: list[str] | None = None,
+    no_comprehensions: bool = False,
 ) -> int:
     """
     Run a Python script with the given arguments.
@@ -107,6 +108,7 @@ def run_script(
         max_depth: Limit trace depth to N levels.
         include_prefixes: Additional prefixes to include in tracing.
         exclude_prefixes: Prefixes to exclude from tracing.
+        no_comprehensions: Skip tracing list/dict/set comprehensions and generator expressions.
 
     Returns:
         Exit code from the script (0 on success, 1 on error, 124 on timeout).
@@ -150,6 +152,7 @@ def run_script(
                 max_depth=max_depth,
                 count_calls=count_calls,
                 trace_calls=trace_calls,
+                no_comprehensions=no_comprehensions,
             )
         # Run the script using runpy, which handles __name__ == "__main__" correctly
         runpy.run_path(str(path), run_name="__main__")

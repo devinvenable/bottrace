@@ -105,6 +105,33 @@ def test_bottrace_run_calls():
     assert "RETURN main" in result.stdout
 
 
+def test_bottrace_run_comprehensions_present():
+    """Test that comprehension frames appear by default."""
+    comp_script = EXAMPLES_DIR / "comprehensions.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(comp_script), "--calls"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    # Note: Python 3.13+ inlines list/dict/set comprehensions, only genexpr is traced
+    assert "<genexpr>" in result.stdout
+
+
+def test_bottrace_run_no_comprehensions():
+    """Test --no-comprehensions skips comprehension frames."""
+    comp_script = EXAMPLES_DIR / "comprehensions.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(comp_script), "--calls", "--no-comprehensions"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    # Note: Python 3.13+ inlines list/dict/set comprehensions, only genexpr is traced
+    assert "<genexpr>" not in result.stdout
+    assert "CALL helper" in result.stdout
+
+
 def test_bottrace_run_call_counts():
     """Test call counting output."""
     many_calls_script = EXAMPLES_DIR / "many_calls.py"
