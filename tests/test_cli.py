@@ -190,3 +190,70 @@ def test_bottrace_include_filter():
     # With --include subdir, helper_func should appear
     assert "CALL main_func" in result.stdout
     assert "helper_func" in result.stdout
+
+
+def test_bottrace_run_call_counts_limit(tmp_path):
+    """Test --call-counts with custom limit."""
+    # Create a script with 15 functions
+    script_content = """
+def f1(): pass
+def f2(): pass
+def f3(): pass
+def f4(): pass
+def f5(): pass
+def f6(): pass
+def f7(): pass
+def f8(): pass
+def f9(): pass
+def f10(): pass
+def f11(): pass
+def f12(): pass
+def f13(): pass
+def f14(): pass
+def f15(): pass
+
+def main():
+    f1(); f2(); f3(); f4(); f5()
+    f6(); f7(); f8(); f9(); f10()
+    f11(); f12(); f13(); f14(); f15()
+
+if __name__ == "__main__":
+    main()
+"""
+    script_file = tmp_path / "many_funcs.py"
+    script_file.write_text(script_content)
+
+    # Test limit 5
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "bottrace",
+            "run",
+            str(script_file),
+            "--call-counts",
+            "5",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "Call Counts (Top 5):" in result.stdout
+
+    # Test limit 20
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "bottrace",
+            "run",
+            str(script_file),
+            "--call-counts",
+            "20",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "Call Counts (Top 20):" in result.stdout
+

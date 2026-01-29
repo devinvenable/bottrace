@@ -13,6 +13,7 @@ class RunFlags:
     def __init__(self):
         self.trace_calls = False
         self.count_calls = False
+        self.call_counts_limit = 10
         self.on_exception = None
         self.capture_locals = False
         self.timeout = None
@@ -36,6 +37,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
         elif token == "--call-counts":
             flags.count_calls = True
             i += 1
+            if i < len(argv) and argv[i].isdigit():
+                flags.call_counts_limit = int(argv[i])
+                i += 1
         elif token == "--on-exception":
             if i + 1 < len(argv):
                 flags.on_exception = argv[i + 1]
@@ -131,8 +135,10 @@ def main() -> int:
     )
     run_parser.add_argument(
         "--call-counts",
-        action="store_true",
-        help="Enable call frequency reporting",
+        nargs="?",
+        const=10,
+        metavar="N",
+        help="Enable call frequency reporting (optional limit N, default 10)",
     )
     run_parser.add_argument(
         "--on-exception",
@@ -199,6 +205,7 @@ def main() -> int:
             args.args,
             trace_calls=flags.trace_calls,
             count_calls=flags.count_calls,
+            call_counts_limit=flags.call_counts_limit,
             on_exception=flags.on_exception,
             capture_locals=flags.capture_locals,
             timeout=flags.timeout,
