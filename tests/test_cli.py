@@ -103,3 +103,25 @@ def test_bottrace_run_calls():
     assert "RETURN inner" in result.stdout
     assert "RETURN outer" in result.stdout
     assert "RETURN main" in result.stdout
+
+
+def test_bottrace_run_call_counts():
+    """Test call counting output."""
+    many_calls_script = EXAMPLES_DIR / "many_calls.py"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "bottrace",
+            "run",
+            str(many_calls_script),
+            "--call-counts",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "Call Counts (Top 10):" in result.stdout
+    assert "100 calls to inner" in result.stdout
+    assert "1 calls to outer" in result.stdout
+    assert "1 calls to main" in result.stdout

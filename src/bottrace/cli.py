@@ -7,9 +7,12 @@ from bottrace import __version__
 from bottrace.runner import run_script
 
 
-def _extract_run_flags(argv: list[str]) -> tuple[bool, str | None, bool, int | None, int | None, list[str]]:
+def _extract_run_flags(
+    argv: list[str],
+) -> tuple[bool, bool, str | None, bool, int | None, int | None, list[str]]:
     """Extract bottrace run flags while preserving script args."""
     trace_calls = False
+    count_calls = False
     on_exception = None
     capture_locals = False
     timeout = None
@@ -21,6 +24,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[bool, str | None, bool, int | N
         token = argv[i]
         if token == "--calls":
             trace_calls = True
+            i += 1
+        elif token == "--call-counts":
+            count_calls = True
             i += 1
         elif token == "--on-exception":
             if i + 1 < len(argv):
@@ -58,7 +64,7 @@ def _extract_run_flags(argv: list[str]) -> tuple[bool, str | None, bool, int | N
             remaining.append(token)
             i += 1
 
-    return trace_calls, on_exception, capture_locals, timeout, max_events, remaining
+    return trace_calls, count_calls, on_exception, capture_locals, timeout, max_events, remaining
 
 
 def main() -> int:
@@ -91,6 +97,11 @@ def main() -> int:
         help="Enable call/return tracing",
     )
     run_parser.add_argument(
+        "--call-counts",
+        action="store_true",
+        help="Enable call frequency reporting",
+    )
+    run_parser.add_argument(
         "--on-exception",
         choices=["snapshot"],
         help="Action to take on uncaught exception",
@@ -120,13 +131,22 @@ def main() -> int:
 
     raw_argv = sys.argv[1:]
     trace_calls = False
+    count_calls = False
     on_exception = None
     capture_locals = False
     timeout = None
     max_events = None
 
     if raw_argv[:1] == ["run"]:
-        trace_calls, on_exception, capture_locals, timeout, max_events, run_args = _extract_run_flags(raw_argv[1:])
+        (
+            trace_calls,
+            count_calls,
+            on_exception,
+            capture_locals,
+            timeout,
+            max_events,
+            run_args,
+        ) = _extract_run_flags(raw_argv[1:])
         raw_argv = ["run"] + run_args
 
     args = parser.parse_args(raw_argv)
@@ -140,6 +160,7 @@ def main() -> int:
             args.script,
             args.args,
             trace_calls=trace_calls,
+            count_calls=count_calls,
             on_exception=on_exception,
             capture_locals=capture_locals,
             timeout=timeout,
