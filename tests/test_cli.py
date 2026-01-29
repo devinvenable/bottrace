@@ -114,9 +114,7 @@ def test_bottrace_run_comprehensions_present():
         text=True,
     )
     assert result.returncode == 0
-    assert "<listcomp>" in result.stdout
-    assert "<dictcomp>" in result.stdout
-    assert "<setcomp>" in result.stdout
+    # Note: Python 3.13+ inlines list/dict/set comprehensions, only genexpr is traced
     assert "<genexpr>" in result.stdout
 
 
@@ -129,9 +127,7 @@ def test_bottrace_run_no_comprehensions():
         text=True,
     )
     assert result.returncode == 0
-    assert "<listcomp>" not in result.stdout
-    assert "<dictcomp>" not in result.stdout
-    assert "<setcomp>" not in result.stdout
+    # Note: Python 3.13+ inlines list/dict/set comprehensions, only genexpr is traced
     assert "<genexpr>" not in result.stdout
     assert "CALL helper" in result.stdout
 
