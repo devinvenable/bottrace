@@ -19,17 +19,22 @@ class CallTracer:
     def __init__(
         self,
         include_prefixes: Iterable[str],
+        exclude_prefixes: Iterable[str] | None = None,
         stream: TextIO | None = None,
         max_events: int | None = None,
+        max_depth: int | None = None,
         count_calls: bool = False,
         trace_calls: bool = True,
     ) -> None:
         self._include_prefixes = [os.path.abspath(p) for p in include_prefixes]
+        self._exclude_prefixes = [os.path.abspath(p) for p in (exclude_prefixes or [])]
         self._stream = stream or sys.stdout
         self._max_events = max_events
+        self._max_depth = max_depth
         self._count_calls = count_calls
         self._trace_calls = trace_calls
         self._event_count = 0
+        self._current_depth = 0
         self._limit_reached = False
         self._counts: dict[tuple[str, str, int], int] = {}
 
@@ -37,6 +42,11 @@ class CallTracer:
         if not filename or filename.startswith("<"):
             return False
         abs_path = os.path.abspath(filename)
+        # Check exclusions first (they take precedence)
+        for prefix in self._exclude_prefixes:
+            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
+                return False
+        # Check inclusions
         for prefix in self._include_prefixes:
             if abs_path == prefix or abs_path.startswith(prefix + os.sep):
                 return True
@@ -64,17 +74,24 @@ class CallTracer:
         line = frame.f_code.co_firstlineno
 
         if event == "call":
+            self._current_depth += 1
+
+            # Count calls if enabled (regardless of depth)
             if self._count_calls:
                 key = (func_name, filename, line)
                 self._counts[key] = self._counts.get(key, 0) + 1
-            
-            if self._trace_calls:
-                print(f"CALL {func_name} {filename}:{line}", file=self._stream)
-        elif event == "return":
-            if self._trace_calls:
-                print(f"RETURN {func_name}", file=self._stream)
 
-        self._event_count += 1
+            # Only emit if within depth limit (or no limit set) and trace_calls enabled
+            if self._trace_calls and (self._max_depth is None or self._current_depth <= self._max_depth):
+                print(f"CALL {func_name} {filename}:{line}", file=self._stream)
+                self._event_count += 1
+        else:  # return
+            # Only emit if we would have emitted the corresponding call
+            if self._trace_calls and (self._max_depth is None or self._current_depth <= self._max_depth):
+                print(f"RETURN {func_name}", file=self._stream)
+                self._event_count += 1
+            self._current_depth -= 1
+
         return self.trace
 
     def print_summary(self) -> None:
@@ -91,16 +108,20 @@ class CallTracer:
 
 def install_call_tracer(
     include_prefixes: Iterable[str],
+    exclude_prefixes: Iterable[str] | None = None,
     stream: TextIO | None = None,
     max_events: int | None = None,
+    max_depth: int | None = None,
     count_calls: bool = False,
     trace_calls: bool = True,
 ) -> CallTracer:
     """Install call-only tracing and return the tracer instance."""
     tracer = CallTracer(
         include_prefixes,
+        exclude_prefixes=exclude_prefixes,
         stream=stream,
         max_events=max_events,
+        max_depth=max_depth,
         count_calls=count_calls,
         trace_calls=trace_calls,
     )

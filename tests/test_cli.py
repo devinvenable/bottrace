@@ -125,3 +125,68 @@ def test_bottrace_run_call_counts():
     assert "100 calls to inner" in result.stdout
     assert "1 calls to outer" in result.stdout
     assert "1 calls to main" in result.stdout
+
+
+def test_bottrace_max_depth():
+    """Test --max-depth limits call tracing depth."""
+    call_script = EXAMPLES_DIR / "calls.py"
+    # calls.py has: <module> -> main -> outer -> inner
+    # With max-depth 2, we should see <module> (depth 1) and main (depth 2) only
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(call_script), "--calls", "--max-depth", "2"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "CALL <module>" in result.stdout
+    assert "CALL main" in result.stdout
+    assert "RETURN main" in result.stdout
+    assert "RETURN <module>" in result.stdout
+    # Should NOT see outer or inner
+    assert "CALL outer" not in result.stdout
+    assert "CALL inner" not in result.stdout
+
+
+def test_bottrace_max_depth_3():
+    """Test --max-depth 3 includes one more level."""
+    call_script = EXAMPLES_DIR / "calls.py"
+    # With max-depth 3, we should see <module>, main, outer, but not inner
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(call_script), "--calls", "--max-depth", "3"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "CALL outer" in result.stdout
+    assert "RETURN outer" in result.stdout
+    # Should NOT see inner
+    assert "CALL inner" not in result.stdout
+
+
+def test_bottrace_exclude_filter():
+    """Test --exclude filters out specified paths."""
+    filter_script = EXAMPLES_DIR / "filter_test.py"
+    subdir_path = str(EXAMPLES_DIR / "subdir")
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(filter_script), "--calls", "--exclude", subdir_path],
+        capture_output=True,
+        text=True,
+    )
+    # filter_test.py calls helper_func from subdir/helper.py
+    # With --exclude subdir, helper_func should not appear
+    assert "CALL main_func" in result.stdout
+    assert "helper_func" not in result.stdout
+
+
+def test_bottrace_include_filter():
+    """Test --include adds additional paths to trace."""
+    filter_script = EXAMPLES_DIR / "filter_test.py"
+    subdir_path = str(EXAMPLES_DIR / "subdir")
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(filter_script), "--calls", "--include", subdir_path],
+        capture_output=True,
+        text=True,
+    )
+    # With --include subdir, helper_func should appear
+    assert "CALL main_func" in result.stdout
+    assert "helper_func" in result.stdout

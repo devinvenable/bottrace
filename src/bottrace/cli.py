@@ -7,41 +7,49 @@ from bottrace import __version__
 from bottrace.runner import run_script
 
 
-def _extract_run_flags(
-    argv: list[str],
-) -> tuple[bool, bool, str | None, bool, int | None, int | None, list[str]]:
+class RunFlags:
+    """Container for extracted run flags."""
+
+    def __init__(self):
+        self.trace_calls = False
+        self.count_calls = False
+        self.on_exception = None
+        self.capture_locals = False
+        self.timeout = None
+        self.max_events = None
+        self.max_depth = None
+        self.include_prefixes = []
+        self.exclude_prefixes = []
+
+
+def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
     """Extract bottrace run flags while preserving script args."""
-    trace_calls = False
-    count_calls = False
-    on_exception = None
-    capture_locals = False
-    timeout = None
-    max_events = None
+    flags = RunFlags()
     remaining: list[str] = []
 
     i = 0
     while i < len(argv):
         token = argv[i]
         if token == "--calls":
-            trace_calls = True
+            flags.trace_calls = True
             i += 1
         elif token == "--call-counts":
-            count_calls = True
+            flags.count_calls = True
             i += 1
         elif token == "--on-exception":
             if i + 1 < len(argv):
-                on_exception = argv[i + 1]
+                flags.on_exception = argv[i + 1]
                 i += 2
             else:
                 remaining.append(token)
                 i += 1
         elif token == "--locals":
-            capture_locals = True
+            flags.capture_locals = True
             i += 1
         elif token == "--timeout":
             if i + 1 < len(argv):
                 try:
-                    timeout = int(argv[i + 1])
+                    flags.timeout = int(argv[i + 1])
                     i += 2
                 except ValueError:
                     remaining.append(token)
@@ -52,7 +60,7 @@ def _extract_run_flags(
         elif token == "--max-events":
             if i + 1 < len(argv):
                 try:
-                    max_events = int(argv[i + 1])
+                    flags.max_events = int(argv[i + 1])
                     i += 2
                 except ValueError:
                     remaining.append(token)
@@ -60,11 +68,36 @@ def _extract_run_flags(
             else:
                 remaining.append(token)
                 i += 1
+        elif token == "--max-depth":
+            if i + 1 < len(argv):
+                try:
+                    flags.max_depth = int(argv[i + 1])
+                    i += 2
+                except ValueError:
+                    remaining.append(token)
+                    i += 1
+            else:
+                remaining.append(token)
+                i += 1
+        elif token == "--include":
+            if i + 1 < len(argv):
+                flags.include_prefixes.append(argv[i + 1])
+                i += 2
+            else:
+                remaining.append(token)
+                i += 1
+        elif token == "--exclude":
+            if i + 1 < len(argv):
+                flags.exclude_prefixes.append(argv[i + 1])
+                i += 2
+            else:
+                remaining.append(token)
+                i += 1
         else:
             remaining.append(token)
             i += 1
 
-    return trace_calls, count_calls, on_exception, capture_locals, timeout, max_events, remaining
+    return flags, remaining
 
 
 def main() -> int:
@@ -124,29 +157,34 @@ def main() -> int:
         help="Stop tracing after N events",
     )
     run_parser.add_argument(
+        "--max-depth",
+        type=int,
+        metavar="N",
+        help="Limit trace depth to N levels",
+    )
+    run_parser.add_argument(
+        "--include",
+        action="append",
+        metavar="PREFIX",
+        help="Only trace files matching prefix (can be repeated)",
+    )
+    run_parser.add_argument(
+        "--exclude",
+        action="append",
+        metavar="PREFIX",
+        help="Exclude files matching prefix (can be repeated)",
+    )
+    run_parser.add_argument(
         "args",
         nargs=argparse.REMAINDER,
         help="Arguments to pass to the script",
     )
 
     raw_argv = sys.argv[1:]
-    trace_calls = False
-    count_calls = False
-    on_exception = None
-    capture_locals = False
-    timeout = None
-    max_events = None
+    flags = RunFlags()
 
     if raw_argv[:1] == ["run"]:
-        (
-            trace_calls,
-            count_calls,
-            on_exception,
-            capture_locals,
-            timeout,
-            max_events,
-            run_args,
-        ) = _extract_run_flags(raw_argv[1:])
+        flags, run_args = _extract_run_flags(raw_argv[1:])
         raw_argv = ["run"] + run_args
 
     args = parser.parse_args(raw_argv)
@@ -159,12 +197,15 @@ def main() -> int:
         return run_script(
             args.script,
             args.args,
-            trace_calls=trace_calls,
-            count_calls=count_calls,
-            on_exception=on_exception,
-            capture_locals=capture_locals,
-            timeout=timeout,
-            max_events=max_events,
+            trace_calls=flags.trace_calls,
+            count_calls=flags.count_calls,
+            on_exception=flags.on_exception,
+            capture_locals=flags.capture_locals,
+            timeout=flags.timeout,
+            max_events=flags.max_events,
+            max_depth=flags.max_depth,
+            include_prefixes=flags.include_prefixes or None,
+            exclude_prefixes=flags.exclude_prefixes or None,
         )
 
     return 0
