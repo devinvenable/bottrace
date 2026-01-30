@@ -185,24 +185,15 @@ class SnapshotWriter:
         Initialize snapshot writer.
 
         Args:
-            output_path: Path to write JSON file (writes on finalize)
+            output_path: Path to write JSON file (flushes after each snapshot)
             stream: Stream for NDJSON output (writes immediately)
         """
         self.output_path = output_path
         self.stream = stream
         self.snapshots: list[Snapshot] = []
 
-    def add(self, snapshot: Snapshot) -> None:
-        """Add a snapshot."""
-        self.snapshots.append(snapshot)
-
-        # If streaming to stdout (no output_path), emit immediately as NDJSON
-        if self.stream and not self.output_path:
-            self.stream.write(json.dumps(asdict(snapshot)) + "\n")
-            self.stream.flush()
-
-    def finalize(self) -> None:
-        """Write final JSON output to file if configured."""
+    def _flush_to_file(self) -> None:
+        """Write current snapshots to JSON file (crash-safe incremental write)."""
         if self.output_path:
             output = {
                 "version": 1,
@@ -210,6 +201,26 @@ class SnapshotWriter:
             }
             with open(self.output_path, 'w') as f:
                 json.dump(output, f, indent=2)
+
+    def add(self, snapshot: Snapshot) -> None:
+        """Add a snapshot and flush to disk immediately."""
+        self.snapshots.append(snapshot)
+
+        # Always flush to file immediately (crash-safe)
+        # This ensures data is preserved even if process is killed by timeout
+        if self.output_path:
+            self._flush_to_file()
+
+        # If streaming to stdout (no output_path), emit as NDJSON
+        if self.stream and not self.output_path:
+            self.stream.write(json.dumps(asdict(snapshot)) + "\n")
+            self.stream.flush()
+
+    def finalize(self) -> None:
+        """Finalize output (no-op since we flush incrementally, kept for API compat)."""
+        # Already flushed after each add(), but flush once more for safety
+        if self.output_path and self.snapshots:
+            self._flush_to_file()
 
     @property
     def count(self) -> int:

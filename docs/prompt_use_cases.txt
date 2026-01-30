@@ -1,0 +1,149 @@
+Agent preamble for bottrace tasks (paste at top of every agent run)
+
+Prefer runtime evidence over static inference.
+
+Use bottrace first to map execution paths before grepping.
+
+Keep output bounded (use depth/event/time caps).
+
+Do not invent a new logging system. Extend the existing one only.
+
+Prefer structured CSV outputs for verification and analysis over verbose logs.
+
+Any conclusion must cite evidence from: bottrace output, logs, or CSV analysis.
+
+1) LLM isn’t finding all code related to a feature
+Prompt: Runtime feature map (no grep first)
+
+Goal: Identify all code paths actually executed during feature X.
+
+Instructions to agent:
+
+Determine the exact command that reproduces feature X headlessly.
+
+Run it under bottrace call-only tracing and restrict to project code.
+
+Output:
+
+Primary call chain(s) from entrypoint → feature completion
+
+Unique project files hit
+
+Top 10 functions by call count (project-only)
+
+Only after that, optionally grep within the traced files for feature keywords and reconcile differences.
+
+Evidence required: bottrace call trace summary + list of files touched.
+
+2) Naming confuses LLMs (it finds name relationships, not function linking)
+Prompt: Disambiguate same-named symbols by execution
+
+Goal: Prove which FooHandler (or similarly named symbols) is actually called.
+
+Instructions to agent:
+
+List ambiguous symbol candidates (same name across modules).
+
+Run feature workflow under bottrace call trace (project-only).
+
+Report:
+
+Which specific file/line implementation actually executed
+
+Which similarly named candidates did not execute
+
+Minimal call path demonstrating the executed one
+
+Evidence required: bottrace lines showing file:line for the executed symbol.
+
+3) Verifying decoupling of a new class
+Prompt: Prove “no forbidden dependencies” at runtime
+
+Goal: Confirm new class NewThing does not call into forbidden modules/packages.
+
+Instructions to agent:
+
+Collect the forbidden dependency list (modules/packages/classes).
+
+Run a representative scenario that exercises NewThing under bottrace.
+
+Verify:
+
+No calls into forbidden modules
+
+No indirect coupling via registries/service locators (flag likely points)
+
+If any violation: output the shortest call path showing coupling.
+
+Evidence required: bottrace call path(s) that include/exclude forbidden module prefixes.
+
+4) Verifying fixes (stop the “add logging everywhere” loop)
+Prompt: Verification using existing observability + bottrace
+
+Goal: Confirm fix works without adding new logging unless strictly required.
+
+Instructions to agent:
+
+Identify existing logging approach in repo (logger names, handlers, formats).
+
+Run the scenario:
+
+Collect existing logs
+
+Use bottrace call-only trace focused on the suspected area
+
+Define 2–5 concrete invariants/expectations.
+
+Conclude pass/fail based on those invariants.
+
+Evidence required: log excerpts + bottrace trace around the changed code.
+
+5) Physics model verification (CSV-first, analysis-driven)
+Prompt: Produce CSV and validate invariants with pandas
+
+Goal: Verify model correctness via structured outputs that can be analyzed.
+
+Instructions to agent:
+
+Identify correctness signals/invariants (bounds, drift, conservation, monotonicity, tolerances).
+
+Prefer existing structured output. If none exists:
+
+Add minimal CSV emission using existing project conventions.
+
+Run headless to generate CSV.
+
+Analyze with pandas:
+
+summaries
+
+max error/drift
+
+invariant violations with row indices
+
+Output a short verdict + where it fails (if any).
+
+Evidence required: CSV file path + pandas-derived metrics.
+
+6) Everyday “templates” bottrace should make easy
+Prompt: “Where is the wrong value introduced?”
+
+Run bottrace call trace with narrowing filters around code touching variable/state X.
+
+Find the first frame where X deviates.
+
+Output call path + file/line + local values at that point (if bottrace supports snapshot).
+
+Prompt: “Why is this called 10,000 times?”
+
+Run bottrace with call counts.
+
+Identify top caller chain causing repetition.
+
+Provide loop origin and minimal call path.
+
+Prompt: “Show me the actual end-to-end call stack for command Y”
+
+Run bottrace call trace with depth cap.
+
+Summarize boot → dispatch → business logic → side effect.

@@ -301,3 +301,35 @@ if __name__ == "__main__":
     assert stack[0]["function"] == "inner"
     assert stack[1]["function"] == "middle"
     assert stack[2]["function"] == "outer"
+
+
+def test_json_survives_timeout(tmp_path):
+    """Test that JSON file is created even when process times out."""
+    script = tmp_path / "slow_loop.py"
+    script.write_text("""
+import time
+for i in range(100):
+    x = i  # line 4 - breakpoint
+    time.sleep(0.1)
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:4",
+            "--snapshots", "3",
+            "--timeout", "2",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    # Should timeout (exit 124) or complete with snapshots
+    # Either way, JSON should exist with captured snapshots
+    assert json_out.exists(), "JSON file should exist even after timeout"
+    data = json.loads(json_out.read_text())
+    assert data["version"] == 1
+    # Should have captured at least some snapshots before timeout/limit
+    assert len(data["snapshots"]) >= 1, "Should have captured at least 1 snapshot"
