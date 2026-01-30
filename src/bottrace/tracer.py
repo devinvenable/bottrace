@@ -144,3 +144,168 @@ def install_call_tracer(
 def stop_tracer() -> None:
     """Disable tracing."""
     sys.settrace(None)
+
+
+class BreakpointTracer:
+    """Tracer that captures snapshots at specific file:line breakpoints."""
+
+    def __init__(
+        self,
+        breakpoints: list,  # list[Breakpoint]
+        watches: list[str],
+        snapshot_writer,  # SnapshotWriter
+        max_snapshots: int | None = None,
+        include_locals: bool = True,
+        max_locals_frames: int = 3,
+        include_prefixes: Iterable[str] | None = None,
+        exclude_prefixes: Iterable[str] | None = None,
+        stream: TextIO | None = None,
+    ) -> None:
+        self._breakpoints = breakpoints
+        self._watches = watches
+        self._writer = snapshot_writer
+        self._max_snapshots = max_snapshots
+        self._include_locals = include_locals
+        self._max_locals_frames = max_locals_frames
+        self._stream = stream or sys.stderr
+        self._snapshot_count = 0
+        self._limit_reached = False
+
+        # Build lookup table: (abs_filepath, lineno) -> Breakpoint
+        self._bp_lookup: dict[tuple[str, int], object] = {
+            (bp.filepath, bp.lineno): bp for bp in breakpoints
+        }
+
+        # Path filtering (reuse existing pattern)
+        self._include_prefixes = [os.path.abspath(p) for p in (include_prefixes or [])]
+        self._exclude_prefixes = [os.path.abspath(p) for p in (exclude_prefixes or [])]
+
+    def _is_included(self, filename: str) -> bool:
+        """Check if file should be traced (same logic as CallTracer)."""
+        if not filename or filename.startswith("<"):
+            return False
+        abs_path = os.path.abspath(filename)
+        # Check exclusions first (they take precedence)
+        for prefix in self._exclude_prefixes:
+            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
+                return False
+        # Check inclusions
+        for prefix in self._include_prefixes:
+            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
+                return True
+        return False
+
+    def trace(self, frame, event: str, arg):
+        """Trace function for sys.settrace - handles 'line' events for breakpoints."""
+        if self._limit_reached:
+            return None
+
+        # Only process 'line' events for breakpoint checking
+        if event != 'line':
+            return self.trace
+
+        filename = frame.f_code.co_filename
+
+        # Fast path: skip if file not in our prefixes
+        if not self._is_included(filename):
+            return self.trace
+
+        # Check if current line matches a breakpoint
+        abs_path = os.path.abspath(filename)
+        lineno = frame.f_lineno
+
+        bp = self._bp_lookup.get((abs_path, lineno))
+        if bp is None:
+            return self.trace
+
+        # Breakpoint hit! Capture snapshot
+        self._capture_snapshot(frame, bp)
+
+        return self.trace
+
+    def _capture_snapshot(self, frame, bp) -> None:
+        """Capture a snapshot at breakpoint hit."""
+        import time
+        from bottrace.breakpoints import capture_stack, evaluate_watch, Snapshot
+
+        stack = capture_stack(
+            frame,
+            include_locals=self._include_locals,
+            max_locals_frames=self._max_locals_frames
+        )
+
+        watches = [evaluate_watch(expr, frame) for expr in self._watches]
+
+        snapshot = Snapshot(
+            breakpoint=bp.original,
+            timestamp=time.time(),
+            stack=stack,
+            watches=watches,
+        )
+
+        self._writer.add(snapshot)
+        self._snapshot_count += 1
+
+        # Check limit
+        if self._max_snapshots and self._snapshot_count >= self._max_snapshots:
+            self._limit_reached = True
+            print(f"MAX_SNAPSHOTS reached ({self._max_snapshots})", file=self._stream)
+
+    @property
+    def limit_reached(self) -> bool:
+        """Whether snapshot limit has been reached."""
+        return self._limit_reached
+
+
+def install_breakpoint_tracer(
+    breakpoints: list,
+    watches: list[str],
+    snapshot_writer,
+    max_snapshots: int | None = None,
+    include_locals: bool = True,
+    max_locals_frames: int = 3,
+    include_prefixes: Iterable[str] | None = None,
+    exclude_prefixes: Iterable[str] | None = None,
+    stream: TextIO | None = None,
+) -> BreakpointTracer:
+    """Install breakpoint tracing and return the tracer instance."""
+    tracer = BreakpointTracer(
+        breakpoints=breakpoints,
+        watches=watches,
+        snapshot_writer=snapshot_writer,
+        max_snapshots=max_snapshots,
+        include_locals=include_locals,
+        max_locals_frames=max_locals_frames,
+        include_prefixes=include_prefixes,
+        exclude_prefixes=exclude_prefixes,
+        stream=stream,
+    )
+    sys.settrace(tracer.trace)
+    return tracer
+
+
+def combined_trace(call_tracer: CallTracer | None, bp_tracer: BreakpointTracer | None):
+    """Return a trace function that delegates to both tracers."""
+    def trace(frame, event, arg):
+        # Check if either tracer has hit its limit
+        if call_tracer and call_tracer._limit_reached:
+            if bp_tracer and bp_tracer._limit_reached:
+                return None
+        if bp_tracer and bp_tracer._limit_reached:
+            if call_tracer and call_tracer._limit_reached:
+                return None
+
+        # Delegate to both tracers
+        if call_tracer:
+            call_tracer.trace(frame, event, arg)
+        if bp_tracer:
+            bp_tracer.trace(frame, event, arg)
+
+        # Continue tracing unless both are done
+        both_done = (
+            (call_tracer is None or call_tracer._limit_reached) and
+            (bp_tracer is None or bp_tracer._limit_reached)
+        )
+        return None if both_done else trace
+
+    return trace

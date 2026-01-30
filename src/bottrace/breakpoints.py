@@ -1,0 +1,217 @@
+"""Breakpoint snapshot functionality for bottrace."""
+
+from __future__ import annotations
+
+import builtins
+import json
+import os
+import time
+from dataclasses import dataclass, field, asdict
+from typing import Any, TextIO
+
+
+# Safe builtins for watch expression evaluation
+SAFE_BUILTINS = {
+    'len', 'type', 'str', 'repr', 'int', 'float', 'bool', 'list', 'dict', 'set',
+    'tuple', 'min', 'max', 'sum', 'sorted', 'reversed', 'enumerate', 'zip',
+    'range', 'abs', 'round', 'hasattr', 'getattr', 'isinstance', 'issubclass',
+    'None', 'True', 'False', 'any', 'all', 'ord', 'chr', 'hex', 'bin', 'oct',
+}
+
+
+@dataclass
+class Breakpoint:
+    """A file:line breakpoint specification."""
+    filepath: str      # Absolute path for matching
+    lineno: int
+    original: str      # Original user input for error messages
+
+
+@dataclass
+class StackFrame:
+    """A single frame in the captured stack."""
+    function: str
+    filename: str
+    lineno: int
+    locals: dict[str, str] | None = None
+
+
+@dataclass
+class WatchResult:
+    """Result of evaluating a watch expression."""
+    expression: str
+    value: str | None = None
+    error: str | None = None
+
+
+@dataclass
+class Snapshot:
+    """A captured breakpoint snapshot."""
+    breakpoint: str          # file:line that triggered
+    timestamp: float         # time.time()
+    stack: list[StackFrame] = field(default_factory=list)
+    watches: list[WatchResult] = field(default_factory=list)
+
+
+def _format_value(value: Any, max_len: int = 100) -> str:
+    """Format a value for display, truncating if necessary."""
+    try:
+        r = repr(value)
+    except Exception:
+        r = "<error formatting value>"
+
+    if len(r) > max_len:
+        return r[:max_len - 3] + "..."
+    return r
+
+
+def parse_breakpoint(spec: str) -> Breakpoint:
+    """
+    Parse 'file:line' format.
+
+    Args:
+        spec: String like "app/core.py:141"
+
+    Returns:
+        Breakpoint with absolute filepath
+
+    Raises:
+        ValueError: If format is invalid or file doesn't exist
+    """
+    # Split on last colon (handles Windows paths like C:\foo.py:10)
+    parts = spec.rsplit(':', 1)
+    if len(parts) != 2:
+        raise ValueError(f"Invalid breakpoint format: {spec} (expected file:line)")
+
+    filepath, line_str = parts
+    try:
+        lineno = int(line_str)
+    except ValueError:
+        raise ValueError(f"Invalid line number in breakpoint: {spec}")
+
+    abs_path = os.path.abspath(filepath)
+    if not os.path.isfile(abs_path):
+        raise ValueError(f"Breakpoint file not found: {filepath}")
+
+    return Breakpoint(filepath=abs_path, lineno=lineno, original=spec)
+
+
+def capture_stack(
+    frame,
+    include_locals: bool = True,
+    max_locals_frames: int = 3
+) -> list[StackFrame]:
+    """
+    Walk the frame chain and capture stack info.
+
+    Args:
+        frame: Current frame object
+        include_locals: Whether to capture local variables
+        max_locals_frames: How many top frames to include locals for
+
+    Returns:
+        List of StackFrame objects, most recent first
+    """
+    frames = []
+    current = frame
+    depth = 0
+
+    while current is not None:
+        code = current.f_code
+
+        locals_dict = None
+        if include_locals and depth < max_locals_frames:
+            locals_dict = {}
+            for k, v in sorted(current.f_locals.items()):
+                locals_dict[k] = _format_value(v)
+
+        frames.append(StackFrame(
+            function=code.co_name,
+            filename=code.co_filename,
+            lineno=current.f_lineno,
+            locals=locals_dict,
+        ))
+
+        current = current.f_back
+        depth += 1
+
+    return frames
+
+
+def evaluate_watch(expr: str, frame) -> WatchResult:
+    """
+    Safely evaluate a watch expression in frame context.
+
+    Args:
+        expr: Expression like "len(items)" or "self.name"
+        frame: Frame object providing locals/globals context
+
+    Returns:
+        WatchResult with value or error
+    """
+    # Build restricted globals with safe builtins only
+    safe_globals = {}
+    for name in SAFE_BUILTINS:
+        if hasattr(builtins, name):
+            safe_globals[name] = getattr(builtins, name)
+
+    # Add frame globals (for module-level names like classes, imports)
+    # but don't allow overwriting safe builtins
+    for k, v in frame.f_globals.items():
+        if k not in safe_globals and not k.startswith('__'):
+            safe_globals[k] = v
+
+    # Restrict __builtins__ access
+    safe_globals['__builtins__'] = {}
+
+    eval_locals = frame.f_locals
+
+    try:
+        value = eval(expr, safe_globals, eval_locals)
+        return WatchResult(expression=expr, value=_format_value(value))
+    except Exception as e:
+        return WatchResult(expression=expr, error=f"{type(e).__name__}: {e}")
+
+
+class SnapshotWriter:
+    """Writes snapshots to JSON output."""
+
+    def __init__(
+        self,
+        output_path: str | None = None,
+        stream: TextIO | None = None
+    ):
+        """
+        Initialize snapshot writer.
+
+        Args:
+            output_path: Path to write JSON file (writes on finalize)
+            stream: Stream for NDJSON output (writes immediately)
+        """
+        self.output_path = output_path
+        self.stream = stream
+        self.snapshots: list[Snapshot] = []
+
+    def add(self, snapshot: Snapshot) -> None:
+        """Add a snapshot."""
+        self.snapshots.append(snapshot)
+
+        # If streaming to stdout (no output_path), emit immediately as NDJSON
+        if self.stream and not self.output_path:
+            self.stream.write(json.dumps(asdict(snapshot)) + "\n")
+            self.stream.flush()
+
+    def finalize(self) -> None:
+        """Write final JSON output to file if configured."""
+        if self.output_path:
+            output = {
+                "version": 1,
+                "snapshots": [asdict(s) for s in self.snapshots],
+            }
+            with open(self.output_path, 'w') as f:
+                json.dump(output, f, indent=2)
+
+    @property
+    def count(self) -> int:
+        """Number of snapshots captured."""
+        return len(self.snapshots)

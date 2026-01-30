@@ -7,7 +7,12 @@ import threading
 import traceback
 from pathlib import Path
 
-from bottrace.tracer import install_call_tracer, stop_tracer
+from bottrace.tracer import (
+    install_call_tracer,
+    stop_tracer,
+    BreakpointTracer,
+    combined_trace,
+)
 
 # Exit code for timeout (matches Unix timeout command)
 EXIT_TIMEOUT = 124
@@ -93,6 +98,10 @@ def run_script(
     include_prefixes: list[str] | None = None,
     exclude_prefixes: list[str] | None = None,
     no_comprehensions: bool = False,
+    breakpoints: list[str] | None = None,
+    watches: list[str] | None = None,
+    max_snapshots: int | None = None,
+    json_out: str | None = None,
 ) -> int:
     """
     Run a Python script with the given arguments.
@@ -111,6 +120,10 @@ def run_script(
         include_prefixes: Additional prefixes to include in tracing.
         exclude_prefixes: Prefixes to exclude from tracing.
         no_comprehensions: Skip tracing list/dict/set comprehensions and generator expressions.
+        breakpoints: List of file:line breakpoint specifications.
+        watches: List of watch expressions to evaluate at breakpoints.
+        max_snapshots: Maximum number of snapshots to capture.
+        json_out: Path to write JSON output for breakpoint snapshots.
 
     Returns:
         Exit code from the script (0 on success, 1 on error, 124 on timeout).
@@ -141,12 +154,15 @@ def run_script(
         watchdog.start()
 
     tracer = None
+    bp_tracer = None
+    snapshot_writer = None
     try:
+        # Default: include script's directory
+        default_include = [str(path.parent.resolve())]
+        all_includes = default_include + (include_prefixes or [])
+
+        # Set up call tracer if requested
         if trace_calls or count_calls:
-            # Default: include script's directory
-            default_include = [str(path.parent.resolve())]
-            # Combine default with user-provided includes
-            all_includes = default_include + (include_prefixes or [])
             tracer = install_call_tracer(
                 all_includes,
                 exclude_prefixes=exclude_prefixes,
@@ -157,6 +173,43 @@ def run_script(
                 trace_calls=trace_calls,
                 no_comprehensions=no_comprehensions,
             )
+
+        # Set up breakpoint tracer if requested
+        if breakpoints:
+            from bottrace.breakpoints import parse_breakpoint, SnapshotWriter
+
+            # Parse breakpoints
+            parsed_bps = []
+            for bp_spec in breakpoints:
+                try:
+                    parsed_bps.append(parse_breakpoint(bp_spec))
+                except ValueError as e:
+                    print(f"bottrace: error: {e}", file=sys.stderr)
+                    return 1
+
+            # Set up snapshot writer
+            snapshot_writer = SnapshotWriter(
+                output_path=json_out,
+                stream=None if json_out else sys.stdout,
+            )
+
+            # Create breakpoint tracer
+            bp_tracer = BreakpointTracer(
+                breakpoints=parsed_bps,
+                watches=watches or [],
+                snapshot_writer=snapshot_writer,
+                max_snapshots=max_snapshots,
+                include_locals=True,
+                include_prefixes=all_includes,
+                exclude_prefixes=exclude_prefixes,
+            )
+
+            # If we have both tracers, use combined trace function
+            if tracer:
+                sys.settrace(combined_trace(tracer, bp_tracer))
+            else:
+                sys.settrace(bp_tracer.trace)
+
         # Run the script using runpy, which handles __name__ == "__main__" correctly
         runpy.run_path(str(path), run_name="__main__")
         return 0
@@ -181,9 +234,11 @@ def run_script(
     finally:
         if watchdog is not None:
             watchdog.cancel()
-        if tracer:
+        if tracer or bp_tracer:
             stop_tracer()
             sys.settrace(previous_trace)
-            if count_calls:
+            if tracer and count_calls:
                 tracer.print_summary()
+        if snapshot_writer:
+            snapshot_writer.finalize()
         sys.argv = original_argv

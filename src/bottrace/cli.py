@@ -22,6 +22,11 @@ class RunFlags:
         self.include_prefixes = []
         self.exclude_prefixes = []
         self.no_comprehensions = False
+        # Breakpoint snapshot flags
+        self.breakpoints = []
+        self.watches = []
+        self.max_snapshots = None
+        self.json_out = None
 
 
 def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
@@ -101,6 +106,38 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
         elif token == "--no-comprehensions":
             flags.no_comprehensions = True
             i += 1
+        elif token == "--breakpoint":
+            if i + 1 < len(argv):
+                flags.breakpoints.append(argv[i + 1])
+                i += 2
+            else:
+                remaining.append(token)
+                i += 1
+        elif token == "--watch":
+            if i + 1 < len(argv):
+                flags.watches.append(argv[i + 1])
+                i += 2
+            else:
+                remaining.append(token)
+                i += 1
+        elif token == "--snapshots":
+            if i + 1 < len(argv):
+                try:
+                    flags.max_snapshots = int(argv[i + 1])
+                    i += 2
+                except ValueError:
+                    remaining.append(token)
+                    i += 1
+            else:
+                remaining.append(token)
+                i += 1
+        elif token == "--json-out":
+            if i + 1 < len(argv):
+                flags.json_out = argv[i + 1]
+                i += 2
+            else:
+                remaining.append(token)
+                i += 1
         else:
             remaining.append(token)
             i += 1
@@ -190,6 +227,29 @@ def main() -> int:
         help="Skip tracing list/dict/set comprehensions and generator expressions",
     )
     run_parser.add_argument(
+        "--breakpoint",
+        action="append",
+        metavar="FILE:LINE",
+        help="Capture snapshot when execution reaches file:line (repeatable)",
+    )
+    run_parser.add_argument(
+        "--watch",
+        action="append",
+        metavar="EXPR",
+        help="Expression to evaluate at breakpoints (repeatable)",
+    )
+    run_parser.add_argument(
+        "--snapshots",
+        type=int,
+        metavar="N",
+        help="Stop capturing after N snapshots",
+    )
+    run_parser.add_argument(
+        "--json-out",
+        metavar="PATH",
+        help="Write breakpoint snapshots to JSON file",
+    )
+    run_parser.add_argument(
         "args",
         nargs=argparse.REMAINDER,
         help="Arguments to pass to the script",
@@ -223,6 +283,10 @@ def main() -> int:
             include_prefixes=flags.include_prefixes or None,
             exclude_prefixes=flags.exclude_prefixes or None,
             no_comprehensions=flags.no_comprehensions,
+            breakpoints=flags.breakpoints or None,
+            watches=flags.watches or None,
+            max_snapshots=flags.max_snapshots,
+            json_out=flags.json_out,
         )
 
     return 0
