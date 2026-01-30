@@ -102,6 +102,7 @@ def run_script(
     watches: list[str] | None = None,
     max_snapshots: int | None = None,
     json_out: str | None = None,
+    verbose: bool = False,
 ) -> int:
     """
     Run a Python script with the given arguments.
@@ -124,6 +125,7 @@ def run_script(
         watches: List of watch expressions to evaluate at breakpoints.
         max_snapshots: Maximum number of snapshots to capture.
         json_out: Path to write JSON output for breakpoint snapshots.
+        verbose: Print snapshot summaries to stderr.
 
     Returns:
         Exit code from the script (0 on success, 1 on error, 124 on timeout).
@@ -191,6 +193,7 @@ def run_script(
             snapshot_writer = SnapshotWriter(
                 output_path=json_out,
                 stream=None if json_out else sys.stdout,
+                verbose=verbose,
             )
 
             # Create breakpoint tracer

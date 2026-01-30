@@ -27,6 +27,7 @@ class RunFlags:
         self.watches = []
         self.max_snapshots = None
         self.json_out = None
+        self.verbose = False
 
 
 def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
@@ -138,6 +139,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
             else:
                 remaining.append(token)
                 i += 1
+        elif token == "--verbose":
+            flags.verbose = True
+            i += 1
         else:
             remaining.append(token)
             i += 1
@@ -250,6 +254,11 @@ def main() -> int:
         help="Write breakpoint snapshots to JSON file",
     )
     run_parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="Print snapshot summaries to stderr (useful without JSON output)",
+    )
+    run_parser.add_argument(
         "args",
         nargs=argparse.REMAINDER,
         help="Arguments to pass to the script",
@@ -287,6 +296,7 @@ def main() -> int:
             watches=flags.watches or None,
             max_snapshots=flags.max_snapshots,
             json_out=flags.json_out,
+            verbose=flags.verbose,
         )
 
     return 0

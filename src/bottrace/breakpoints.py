@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 import json
 import os
+import sys
 import time
 from dataclasses import dataclass, field, asdict
 from typing import Any, TextIO
@@ -179,7 +180,8 @@ class SnapshotWriter:
     def __init__(
         self,
         output_path: str | None = None,
-        stream: TextIO | None = None
+        stream: TextIO | None = None,
+        verbose: bool = False,
     ):
         """
         Initialize snapshot writer.
@@ -187,9 +189,11 @@ class SnapshotWriter:
         Args:
             output_path: Path to write JSON file (flushes after each snapshot)
             stream: Stream for NDJSON output (writes immediately)
+            verbose: Print snapshot summaries to stderr
         """
         self.output_path = output_path
         self.stream = stream
+        self.verbose = verbose
         self.snapshots: list[Snapshot] = []
 
     def _flush_to_file(self) -> None:
@@ -215,6 +219,29 @@ class SnapshotWriter:
         if self.stream and not self.output_path:
             self.stream.write(json.dumps(asdict(snapshot)) + "\n")
             self.stream.flush()
+
+        # Print summary to stderr if verbose
+        if self.verbose:
+            self._print_summary(snapshot)
+
+    def _print_summary(self, snapshot: Snapshot) -> None:
+        """Print a human-readable snapshot summary to stderr."""
+        print(f"SNAPSHOT #{self.count} at {snapshot.breakpoint}", file=sys.stderr)
+        if snapshot.stack:
+            top_frame = snapshot.stack[0]
+            print(f"  Function: {top_frame.function}()", file=sys.stderr)
+            if top_frame.locals:
+                for k, v in list(top_frame.locals.items())[:5]:
+                    print(f"    {k} = {v}", file=sys.stderr)
+                if len(top_frame.locals) > 5:
+                    print(f"    ... ({len(top_frame.locals) - 5} more locals)", file=sys.stderr)
+        if snapshot.watches:
+            for w in snapshot.watches:
+                if w.error:
+                    print(f"  Watch {w.expression}: ERROR - {w.error}", file=sys.stderr)
+                else:
+                    print(f"  Watch {w.expression} = {w.value}", file=sys.stderr)
+        sys.stderr.flush()
 
     def finalize(self) -> None:
         """Finalize output (no-op since we flush incrementally, kept for API compat)."""

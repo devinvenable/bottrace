@@ -86,8 +86,21 @@ By default, bottrace traces only your project code (script's directory), not sit
 | `--watch EXPR` | Expression to evaluate at breakpoints (repeatable) |
 | `--snapshots N` | Stop capturing after N snapshots |
 | `--json-out PATH` | Write snapshots to JSON file |
+| `--verbose` | Print snapshot summaries to stderr (useful without JSON) |
 
 Breakpoint snapshots are non-interactive - execution auto-continues after each capture. Designed for CI/CD and LLM agent workflows.
+
+**Important: Breakpoint Placement**
+
+Set breakpoints on lines **inside** function bodies, not on `def` lines:
+
+```python
+def process(item):      # Line 10 - DON'T set breakpoint here (captures at import time)
+    result = item * 2   # Line 11 - SET breakpoint here (captures at call time)
+    return result       # Line 12 - Or here
+```
+
+The `def` line executes when the module is imported (to create the function object), not when the function is called. To capture state during function execution, use a line inside the function body.
 
 ## Output Format
 

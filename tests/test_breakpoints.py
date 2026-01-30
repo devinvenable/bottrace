@@ -333,3 +333,41 @@ for i in range(100):
     assert data["version"] == 1
     # Should have captured at least some snapshots before timeout/limit
     assert len(data["snapshots"]) >= 1, "Should have captured at least 1 snapshot"
+
+
+def test_verbose_output(tmp_path):
+    """Test --verbose flag prints snapshot summaries to stderr."""
+    script = tmp_path / "verbose_test.py"
+    script.write_text("""
+def foo():
+    x = 42
+    y = "hello"  # line 4 - breakpoint
+    return x
+
+if __name__ == "__main__":
+    foo()
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:4",
+            "--watch", "x * 2",
+            "--verbose",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # Check verbose output went to stderr
+    assert "SNAPSHOT #1" in result.stderr
+    assert "foo()" in result.stderr
+    assert "x = 42" in result.stderr
+    assert "Watch x * 2 = 84" in result.stderr
+    # JSON should still be created
+    assert json_out.exists()
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
