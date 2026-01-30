@@ -209,18 +209,28 @@ if len(violations):
 **Goal:** Find the first frame where variable X deviates from expected.
 
 ```bash
-# Trace with locals at key function
-bottrace run app.py --calls --include data_processing/ \
-  --on-exception snapshot --show-locals 3
+# Set breakpoint at suspected location, watch the variable
+bottrace run app.py \
+  --breakpoint data_processing/transform.py:42 \
+  --watch 'len(items)' \
+  --watch 'current_value' \
+  --verbose
 
-# Or watch specific function
-bottrace run app.py --watch transform_data
+# For structured analysis, output to JSON
+bottrace run app.py \
+  --breakpoint data_processing/transform.py:42 \
+  --watch 'current_value' \
+  --snapshots 10 \
+  --json-out trace.json
+
+# Then analyze
+jq '.snapshots[] | {bp: .breakpoint, value: .watches[0].value}' trace.json
 ```
 
 **Output needed:**
 - Call path to deviation point
 - `file:line` where value changed
-- Local values at that frame
+- Local values at that frame (captured in snapshot)
 
 ---
 
@@ -275,6 +285,6 @@ bottrace run cli.py deploy --calls --max-depth 4
 | 3. Decoupling verification | Path filtering (`--include/--exclude`) |
 | 4. Fix verification | Call trace + bounded output |
 | 5. Model verification | Structured output (CSV future), analysis workflow |
-| 6a. Value deviation | Locals snapshot, watch mode (future) |
+| 6a. Value deviation | **Breakpoint snapshots** (`--breakpoint`, `--watch`, `--verbose`) |
 | 6b. Excessive calls | **Call counts**, caller chain |
 | 6c. End-to-end flow | Depth-limited trace |

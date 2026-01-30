@@ -125,14 +125,20 @@ Output a short verdict + where it fails (if any).
 
 Evidence required: CSV file path + pandas-derived metrics.
 
-6) Everyday “templates” bottrace should make easy
-Prompt: “Where is the wrong value introduced?”
+6) Everyday "templates" bottrace should make easy
+Prompt: "Where is the wrong value introduced?"
 
-Run bottrace call trace with narrowing filters around code touching variable/state X.
+Use breakpoint snapshots to capture state at specific lines:
 
-Find the first frame where X deviates.
+bottrace run app.py --breakpoint suspected_file.py:42 --watch 'variable_x' --verbose
 
-Output call path + file/line + local values at that point (if bottrace supports snapshot).
+Or for structured analysis:
+
+bottrace run app.py --breakpoint suspected_file.py:42 --watch 'variable_x' --json-out trace.json
+
+Find the first snapshot where X deviates from expected value.
+
+Output call path + file/line + local values from the snapshot.
 
 Prompt: “Why is this called 10,000 times?”
 

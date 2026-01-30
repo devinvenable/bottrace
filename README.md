@@ -476,5 +476,6 @@ grep "module_x" trace.txt | grep -c "module_y"  # 0 = no coupling
 | Focused debugging | `--calls --include src/module/ --max-events 2000` |
 | Exception analysis | `--on-exception snapshot --locals` |
 | Breakpoint debugging | `--breakpoint file:line --snapshots 5 --json-out trace.json` |
+| Quick breakpoint check | `--breakpoint file:line --verbose` (no JSON, summaries to stderr) |
 
 See `docs/USE_CASES.md` for detailed agent workflow patterns.
