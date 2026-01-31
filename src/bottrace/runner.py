@@ -130,6 +130,7 @@ def run_script(
     json_out: str | None = None,
     verbose: bool = False,
     backend: str | None = "auto",
+    print_result: bool = False,
 ) -> int:
     """
     Run a Python script with the given arguments.
@@ -154,6 +155,7 @@ def run_script(
         max_snapshots: Maximum number of snapshots to capture.
         json_out: Path to write JSON output for breakpoint snapshots.
         verbose: Print snapshot summaries to stderr.
+        print_result: Print JSON result summary to stdout (for agent discovery).
 
     Returns:
         Exit code from the script (0 on success, 1 on error, 124 on timeout).
@@ -342,6 +344,14 @@ def run_script(
             bp_tracer.print_hit_summary()
         if snapshot_writer:
             snapshot_writer.finalize()
+            # Print result summary for agent discovery
+            if print_result and json_out:
+                import json
+                result = {
+                    "result_file": json_out,
+                    "snapshots": snapshot_writer.count,
+                }
+                print(json.dumps(result), flush=True)
         if sys.gettrace() is not previous_trace:
             sys.settrace(previous_trace)
         sys.argv = original_argv

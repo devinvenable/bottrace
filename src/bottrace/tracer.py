@@ -65,7 +65,8 @@ class CallTracer:
         # Check event limit before emitting
         if self._max_events is not None and self._event_count >= self._max_events:
             self._limit_reached = True
-            print(f"MAX_EVENTS reached ({self._max_events})", file=self._stream)
+            # Commentary goes to stderr, not data stream
+            print(f"MAX_EVENTS reached ({self._max_events})", file=sys.stderr)
             sys.settrace(None)  # Stop tracing
             return None
 
@@ -165,7 +166,7 @@ class MonitoringCallTracer:
         if self._max_events is not None and self._event_count >= self._max_events:
             if not self._limit_reached:
                 self._limit_reached = True
-                print(f"MAX_EVENTS reached ({self._max_events})", file=self._stream)
+                print(f"MAX_EVENTS reached ({self._max_events})", file=sys.stderr)
                 self._disable_monitoring()
             return True
         return False

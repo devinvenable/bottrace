@@ -40,8 +40,9 @@ def test_bottrace_max_events():
         text=True,
     )
     assert result.returncode == 0
-    assert "MAX_EVENTS reached (5)" in result.stdout
-    # Should have exactly 5 events before the limit message
+    # MAX_EVENTS message goes to stderr (commentary), trace data to stdout
+    assert "MAX_EVENTS reached (5)" in result.stderr
+    # Should have exactly 5 events in stdout (data only)
     lines = result.stdout.strip().split("\n")
     event_lines = [l for l in lines if l.startswith("CALL") or l.startswith("RETURN")]
     assert len(event_lines) == 5, f"Expected 5 events, got {len(event_lines)}"
@@ -65,7 +66,8 @@ def test_bottrace_max_events_not_reached():
         text=True,
     )
     assert result.returncode == 0
-    assert "MAX_EVENTS reached" not in result.stdout
+    # No limit message when max-events not reached (would be in stderr)
+    assert "MAX_EVENTS reached" not in result.stderr
     assert "CALL main" in result.stdout
     assert "RETURN main" in result.stdout
 

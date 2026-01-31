@@ -1162,3 +1162,72 @@ y = 2  # line 5
     # Only line 5 should trigger (items is truthy there)
     assert len(data["snapshots"]) == 1
     assert data["snapshots"][0]["stack"][0]["lineno"] == 5
+
+
+# Tests for --print-result (stdout/stderr separation)
+
+
+def test_print_result(tmp_path):
+    """Test --print-result outputs JSON result summary to stdout."""
+    script = tmp_path / "bp_test.py"
+    script.write_text("""
+def foo():
+    x = 1  # line 3 - breakpoint
+    return x
+
+def bar():
+    foo()  # hits breakpoint
+    foo()  # hits again
+
+bar()
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--json-out", str(json_out),
+            "--print-result",
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+
+    # stdout should contain the JSON result summary
+    lines = result.stdout.strip().split("\n")
+    # Last line should be the result JSON
+    result_line = lines[-1]
+    result_data = json.loads(result_line)
+
+    assert result_data["result_file"] == str(json_out)
+    assert result_data["snapshots"] == 2  # foo() called twice
+
+
+def test_print_result_without_json_out(tmp_path):
+    """Test --print-result is ignored without --json-out."""
+    script = tmp_path / "bp_test.py"
+    script.write_text("""
+x = 1  # line 2
+""")
+
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:2",
+            "--print-result",  # Should be ignored without --json-out
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # stdout should have NDJSON snapshot, not result JSON
+    lines = [l for l in result.stdout.strip().split("\n") if l]
+    # Should be NDJSON format (single snapshot line), no result_file key
+    for line in lines:
+        data = json.loads(line)
+        assert "result_file" not in data
+        assert "breakpoint" in data  # It's a snapshot, not result

@@ -63,6 +63,7 @@ class RunFlags:
         self.max_snapshots = None
         self.json_out = None
         self.verbose = False
+        self.print_result = False
 
 
 def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
@@ -223,6 +224,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
         elif token == "--verbose":
             flags.verbose = True
             i += 1
+        elif token == "--print-result":
+            flags.print_result = True
+            i += 1
         else:
             remaining.append(token)
             i += 1
@@ -373,6 +377,11 @@ def main() -> int:
         help="Print snapshot summaries to stderr (useful without JSON output)",
     )
     run_parser.add_argument(
+        "--print-result",
+        action="store_true",
+        help="Print JSON result summary to stdout (for agent discovery with --json-out)",
+    )
+    run_parser.add_argument(
         "args",
         nargs=argparse.REMAINDER,
         help="Arguments to pass to the script",
@@ -415,6 +424,7 @@ def main() -> int:
             max_snapshots=flags.max_snapshots,
             json_out=flags.json_out,
             verbose=flags.verbose,
+            print_result=flags.print_result,
         )
 
     return 0

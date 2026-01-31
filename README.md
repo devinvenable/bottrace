@@ -88,6 +88,7 @@ By default, bottrace traces only your project code (script's directory), not sit
 | `--snapshots N` | Stop capturing after N snapshots |
 | `--json-out PATH` | Write snapshots to JSON file |
 | `--verbose` | Print snapshot summaries to stderr (useful without JSON) |
+| `--print-result` | Print JSON result summary to stdout (for agent discovery with --json-out) |
 
 Breakpoint snapshots are non-interactive - execution auto-continues after each capture. Designed for CI/CD and LLM agent workflows.
 
@@ -440,6 +441,43 @@ The `examples/` directory contains test scripts:
 3. **Agent-friendly** - Deterministic output, explicit flags
 4. **Bounded by default** - Always use caps to prevent drowning
 5. **Execution is truth** - Runtime traces beat static analysis
+
+## stdout/stderr Contract
+
+**Golden rule: STDOUT is data. STDERR is commentary.**
+
+This enables clean Unix piping and agent-friendly parsing.
+
+### What Goes Where
+
+| Output Type | Stream | Example |
+|-------------|--------|---------|
+| CALL/RETURN trace events | stdout | `CALL main app.py:10` |
+| Call counts summary | stdout | `100 calls to inner (worker.py:12)` |
+| NDJSON snapshots (no --json-out) | stdout | `{"breakpoint":...}` |
+| Exception snapshots | stdout | `Exception: KeyError(...)` |
+| `--print-result` JSON | stdout | `{"result_file":"...","snapshots":3}` |
+| Errors and warnings | stderr | `bottrace: error: script not found` |
+| `--verbose` summaries | stderr | `SNAPSHOT #1 at file:42` |
+| MAX_EVENTS/MAX_SNAPSHOTS notices | stderr | `MAX_EVENTS reached (5)` |
+| Timeout messages | stderr | `TIMEOUT after 5s - dumping stacks` |
+
+### Agent Discovery with `--print-result`
+
+When writing to a JSON file, use `--print-result` for deterministic artifact discovery:
+
+```bash
+bottrace run app.py --breakpoint app.py:42 --json-out trace.json --print-result
+# STDOUT: {"result_file": "trace.json", "snapshots": 3}
+```
+
+This lets agents capture the result without parsing stderr:
+
+```bash
+RESULT=$(bottrace run ... --json-out trace.json --print-result)
+FILE=$(echo "$RESULT" | jq -r '.result_file')
+COUNT=$(echo "$RESULT" | jq -r '.snapshots')
+```
 
 ## For Agent Developers
 
