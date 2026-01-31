@@ -1,0 +1,22 @@
+# Consolidation notes - 2026-01-31
+# Processed by consolidation agent
+
+# docs/BACKLOG.md - KEEP
+# Reason: Future work/planning doc, not canonical facts. Intentionally mutable.
+
+# docs/SPEC.md - KEEP
+# Reason: Authoritative v0 specification (per C012). Core reference doc.
+
+# docs/USE_CASES.md - KEEP  
+# Reason: Agent workflow patterns (per C016). Methodology, not facts.
+
+# README.md - KEEP
+# Reason: User-facing documentation. Essential for onboarding.
+
+# All core facts extracted and proposed to canon (P3-P7):
+# - exit_codes.timeout = 124
+# - features.breakpoint_snapshots
+# - features.depth_limit
+# - limits.watch_safe_builtins
+# - features.no_comprehensions
+# - features.call_counts
