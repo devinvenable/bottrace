@@ -20,3 +20,9 @@
 # - limits.watch_safe_builtins
 # - features.no_comprehensions
 # - features.call_counts
+
+# docs/debugging_tool_plan.txt - REMOVED
+# Reason: Original design proposal, fully superseded by SPEC.md. Historical artifact.
+
+# docs/prompt_use_cases.txt - REMOVED
+# Reason: Draft use cases, fully superseded by USE_CASES.md. All content refined into MD.
