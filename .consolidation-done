@@ -26,3 +26,20 @@
 
 # docs/prompt_use_cases.txt - REMOVED
 # Reason: Draft use cases, fully superseded by USE_CASES.md. All content refined into MD.
+
+# === Consolidation Pass 2 - 2026-01-31 ===
+# Added evidence to 6 pending proposals (P3-P8):
+# - P3: features.breakpoint_snapshots -> src/bottrace/cli.py:110
+# - P4: features.depth_limit -> src/bottrace/tracer.py:93
+# - P5: limits.watch_safe_builtins -> src/bottrace/breakpoints.py:15
+# - P6: features.no_comprehensions -> src/bottrace/tracer.py:71
+# - P7: features.call_counts -> src/bottrace/tracer.py:110
+# - P8: exit_codes.timeout -> src/bottrace/runner.py:131
+#
+# Added 4 architecture decisions from SPEC.md:
+# - D1: cli-first - CLI-first architecture with no UI/editor integration
+# - D2: controller-not-debugger - bottrace is a debugging controller, not a debugger
+# - D3: exit-code-conventions - Exit codes follow Unix conventions (124=timeout, 125-127=tool errors)
+# - D4: progressive-narrowing - Iterative progressive narrowing workflow is primary usage pattern
+#
+# No new docs to process - all docs reviewed, key facts captured in canon/decisions.
