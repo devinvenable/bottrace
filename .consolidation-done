@@ -43,3 +43,13 @@
 # - D4: progressive-narrowing - Iterative progressive narrowing workflow is primary usage pattern
 #
 # No new docs to process - all docs reviewed, key facts captured in canon/decisions.
+
+# === Consolidation Pass 3 - 2026-01-31 ===
+# Accepted pending proposal P10 (output.contract):
+# - C25: output.contract.STDOUT_is_data,_STDERR_is_commentary = Strict separation for Unix piping
+# - Added evidence: src/bottrace/tracer.py:33,src/bottrace/runner.py:72,src/bottrace/breakpoints.py:218-229
+#
+# Current state: 25 canon claims, 4 architecture decisions, 0 pending proposals
+# All main docs reviewed (BACKLOG, SPEC, USE_CASES, README) and kept for their specific purposes
+# 2 obsolete docs removed (debugging_tool_plan.txt, prompt_use_cases.txt)
+# Consolidation complete.
