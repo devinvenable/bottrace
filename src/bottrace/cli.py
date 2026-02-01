@@ -199,7 +199,7 @@ def main() -> int:
         nargs="?",
         const=10,
         metavar="N",
-        help="Enable call frequency reporting (optional limit N, default 10)",
+        help="Enable call frequency reporting (optional limit N, default 10). Note: Misses Python functions called directly from C (e.g. pygame loop).",
     )
     run_parser.add_argument(
         "--on-exception",

@@ -129,7 +129,7 @@ bottrace run <script.py> [script_args...] [options]
 | Flag | Description |
 |------|-------------|
 | `--calls` | Enable call/return tracing |
-| `--call-counts` | Include aggregated call frequency per function |
+| `--call-counts` | Include aggregated call frequency per function (Note: Misses C → Python calls) |
 | `--trace` | Enable line-level tracing (verbose) |
 | `--max-depth N` | Limit trace depth to N levels |
 
@@ -261,6 +261,17 @@ Structured output modes (`--json`, `--ndjson`, future CSV) are intended to suppo
 - Filter early (inside trace function) to minimize overhead
 - Apply hard caps: max events, max runtime, max depth
 - Stream output (don't buffer huge traces)
+
+### 8.4 C-Extension Boundary Limitations
+
+`bottrace` relies on `sys.settrace()`, which has a fundamental limitation regarding C-extensions:
+- **Python → Python** calls trigger `CALL` events (tracked by `--calls` and `--call-counts`).
+- **C → Python** calls (e.g., a `pygame` main loop calling a Python `render()` function, or `numpy` calling a Python callback) **do not** trigger `CALL` events.
+- **LINE** events **do** fire correctly even when the function was called from C.
+
+**Impact:** `--call-counts` and `--calls` will miss entries for Python functions called directly by C-extensions.
+
+**Workaround:** Use `--breakpoint file:line` on the first line of the target Python function. Since `LINE` events still fire, `bottrace` can capture snapshots (and thus count occurrences) even when `CALL` events are missing.
 
 ---
 

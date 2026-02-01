@@ -52,7 +52,7 @@ bottrace run <script.py> [script_args...] [options]
 | Flag | Description |
 |------|-------------|
 | `--calls` | Emit CALL/RETURN events for each function |
-| `--call-counts` | Show aggregated call frequency summary |
+| `--call-counts` | Show aggregated call frequency summary (Note: Misses C → Python calls) |
 | `--max-depth N` | Limit trace depth to N levels |
 
 ### Filtering Options
@@ -426,6 +426,7 @@ The `examples/` directory contains test scripts:
 
 ## Limitations
 
+- **C-Extension Boundary**: `sys.settrace()` does not fire `CALL` events when a C-extension calls a Python function (e.g. `pygame` main loop, `numpy` callbacks). These calls are missed by `--calls` and `--call-counts`. Workaround: use `--breakpoint` on the first line of the Python function.
 - **No attach**: Cannot attach to running processes
 - **No continuous line tracing**: Only call/return events by default (use `--breakpoint` for specific lines)
 - **No async tracing**: Does not trace async task switches

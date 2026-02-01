@@ -276,6 +276,24 @@ bottrace run cli.py deploy --calls --max-depth 4
 
 ---
 
+### 6d: "Why are my calls missing from --call-counts?" (C-Extension Boundary)
+
+**Goal:** Count calls to a Python function that is triggered by a C-extension (e.g., `pygame` main loop, `numpy` callbacks, `grpc` handlers).
+
+**Problem:** `sys.settrace()` does not fire `CALL` events when a C-extension calls into Python. `--calls` and `--call-counts` will show 0 calls even if the function is executing.
+
+**Workaround:** Set a breakpoint on the first line of the Python function. `LINE` events *do* fire correctly regardless of whether the caller is Python or C. Use `--breakpoint` and count the snapshots.
+
+```bash
+# Example: Count how many times a game engine calls your render function
+bottrace run game.py \
+  --breakpoint engine/renderer.py:42 \
+  --snapshots 1000 \
+  --verbose
+```
+
+---
+
 ## Summary: What bottrace Must Support
 
 | Use Case | Required Features |
