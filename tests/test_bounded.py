@@ -127,3 +127,35 @@ def test_bottrace_timeout_with_calls():
     assert "TIMEOUT after 1s" in result.stderr
     # Call tracing output goes to stdout before timeout kills the process
     # (may be empty if timeout happens before any traced calls complete)
+
+
+def test_bottrace_timeout_with_call_counts():
+    """Test --call-counts summary is printed even when script times out.
+
+    This was a bug where the watchdog's os._exit() would bypass the finally
+    block that prints the summary. The fix gives the watchdog access to the
+    tracer so it can print the summary to stderr before exiting.
+    """
+    script = EXAMPLES_DIR / "slow.py"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "bottrace",
+            "run",
+            str(script),
+            "--call-counts",
+            "--timeout",
+            "2",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 124
+    assert "TIMEOUT after 2s" in result.stderr
+    # The call counts summary is printed to stderr on timeout (stdout pipes
+    # may not flush properly before os._exit())
+    assert "Call Counts" in result.stderr
+    # Should show the slow_loop function was called
+    assert "slow_loop" in result.stderr

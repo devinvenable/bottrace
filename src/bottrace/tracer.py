@@ -102,16 +102,22 @@ class CallTracer:
 
         return self.trace
 
-    def print_summary(self) -> None:
-        """Print aggregated call counts."""
+    def print_summary(self, stream: TextIO | None = None) -> None:
+        """Print aggregated call counts.
+
+        Args:
+            stream: Optional stream to print to (defaults to self._stream).
+                    Useful for printing to stderr on timeout before os._exit().
+        """
         if not self._counts:
             return
 
-        print(f"\nCall Counts (Top {self._call_counts_limit}):", file=self._stream)
+        out = stream or self._stream
+        print(f"\nCall Counts (Top {self._call_counts_limit}):", file=out)
         # Sort by count descending
         sorted_counts = sorted(self._counts.items(), key=lambda x: x[1], reverse=True)
         for (func, fname, line), count in sorted_counts[: self._call_counts_limit]:
-            print(f"{count:4d} calls to {func} ({fname}:{line})", file=self._stream)
+            print(f"{count:4d} calls to {func} ({fname}:{line})", file=out)
 
 
 def install_call_tracer(

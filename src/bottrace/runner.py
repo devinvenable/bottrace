@@ -2,6 +2,7 @@
 
 import os
 import runpy
+import signal
 import sys
 import threading
 import traceback
@@ -16,6 +17,8 @@ from bottrace.tracer import (
 
 # Exit code for timeout (matches Unix timeout command)
 EXIT_TIMEOUT = 124
+# Exit code for SIGINT (128 + signal number, 128 + 2 = 130)
+EXIT_SIGINT = 130
 
 
 class TimeoutError(Exception):
@@ -40,6 +43,13 @@ class WatchdogTimeout:
         self.cancelled = threading.Event()
         self._thread = None
         self._stack_dump = None
+        self._tracer = None
+        self._count_calls = False
+
+    def set_tracer(self, tracer, count_calls: bool = False):
+        """Set the tracer to allow printing summary on timeout."""
+        self._tracer = tracer
+        self._count_calls = count_calls
 
     def start(self):
         """Start the watchdog thread."""
@@ -68,6 +78,9 @@ class WatchdogTimeout:
         # Timeout reached - capture stack and terminate
         stack = self._capture_stack()
 
+        # Flush stdout to capture any pending trace output
+        sys.stdout.flush()
+
         # Print timeout message to stderr
         print(f"TIMEOUT after {self.timeout_seconds}s - dumping stacks:", file=sys.stderr)
         print("Thread MainThread:", file=sys.stderr)
@@ -79,6 +92,12 @@ class WatchdogTimeout:
 
         # Flush stderr to ensure output is visible
         sys.stderr.flush()
+
+        # Print call counts summary if tracer is available (to stderr so it's
+        # captured before os._exit() - stdout pipes may not flush properly)
+        if self._tracer and self._count_calls:
+            self._tracer.print_summary(stream=sys.stderr)
+            sys.stderr.flush()
 
         # Hard exit - bypasses cleanup but guaranteed to terminate
         os._exit(EXIT_TIMEOUT)
@@ -175,6 +194,9 @@ def run_script(
                 trace_calls=trace_calls,
                 no_comprehensions=no_comprehensions,
             )
+            # Give watchdog access to tracer for printing summary on timeout
+            if watchdog is not None:
+                watchdog.set_tracer(tracer, count_calls=count_calls)
 
         # Set up breakpoint tracer if requested
         if breakpoints:
@@ -225,6 +247,10 @@ def run_script(
         # Non-integer exit code (e.g., string message)
         print(e.code, file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        # Script was interrupted by Ctrl+C
+        print("\nInterrupted", file=sys.stderr)
+        return EXIT_SIGINT
     except Exception as e:
         # Uncaught exception in the script
         if on_exception == "snapshot":
