@@ -371,3 +371,35 @@ if __name__ == "__main__":
     assert json_out.exists()
     data = json.loads(json_out.read_text())
     assert len(data["snapshots"]) == 1
+
+
+def test_breakpoint_hit_count_summary(tmp_path):
+    """Test that breakpoint hit counts are printed after execution."""
+    script = tmp_path / "loop_bp.py"
+    script.write_text("""
+def process(x):
+    return x * 2  # line 3 - breakpoint here
+
+for i in range(5):
+    process(i)
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # Check hit count summary in stderr
+    assert "Breakpoint hits:" in result.stderr
+    assert "5 hits" in result.stderr
+
+    # JSON should have 5 snapshots
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 5

@@ -45,11 +45,16 @@ class WatchdogTimeout:
         self._stack_dump = None
         self._tracer = None
         self._count_calls = False
+        self._bp_tracer = None
 
     def set_tracer(self, tracer, count_calls: bool = False):
         """Set the tracer to allow printing summary on timeout."""
         self._tracer = tracer
         self._count_calls = count_calls
+
+    def set_bp_tracer(self, bp_tracer):
+        """Set the breakpoint tracer to allow printing hit summary on timeout."""
+        self._bp_tracer = bp_tracer
 
     def start(self):
         """Start the watchdog thread."""
@@ -97,6 +102,11 @@ class WatchdogTimeout:
         # captured before os._exit() - stdout pipes may not flush properly)
         if self._tracer and self._count_calls:
             self._tracer.print_summary(stream=sys.stderr)
+            sys.stderr.flush()
+
+        # Print breakpoint hit summary if bp_tracer is available
+        if self._bp_tracer:
+            self._bp_tracer.print_hit_summary(stream=sys.stderr)
             sys.stderr.flush()
 
         # Hard exit - bypasses cleanup but guaranteed to terminate
@@ -229,6 +239,10 @@ def run_script(
                 exclude_prefixes=exclude_prefixes,
             )
 
+            # Give watchdog access to bp_tracer for printing hit summary on timeout
+            if watchdog is not None:
+                watchdog.set_bp_tracer(bp_tracer)
+
             # If we have both tracers, use combined trace function
             if tracer:
                 sys.settrace(combined_trace(tracer, bp_tracer))
@@ -268,6 +282,8 @@ def run_script(
             sys.settrace(previous_trace)
             if tracer and count_calls:
                 tracer.print_summary()
+            if bp_tracer:
+                bp_tracer.print_hit_summary()
         if snapshot_writer:
             snapshot_writer.finalize()
         sys.argv = original_argv
