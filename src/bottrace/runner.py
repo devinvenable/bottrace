@@ -145,7 +145,7 @@ def run_script(
         on_exception: Action to take on uncaught exception (e.g., 'snapshot').
         capture_locals: Whether to capture locals in exception snapshots.
         timeout: Kill execution after N seconds.
-        max_events: Stop tracing after N events.
+        max_events: Stop tracing after N events (0 or -1 for unlimited).
         max_depth: Limit trace depth to N levels.
         include_prefixes: Additional prefixes to include in tracing.
         exclude_prefixes: Prefixes to exclude from tracing.
@@ -160,6 +160,8 @@ def run_script(
         Exit code from the script (0 on success, 1 on error, 124 on timeout).
     """
     script_args = script_args or []
+    if max_events is not None and max_events <= 0:
+        max_events = None
 
     path = Path(script_path)
     if not path.exists():
