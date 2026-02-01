@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import builtins
 import json
 import os
@@ -66,12 +67,100 @@ def _format_value(value: Any, max_len: int = 100) -> str:
     return r
 
 
-def parse_breakpoint(spec: str) -> Breakpoint:
+def _is_docstring(node: ast.stmt) -> bool:
+    """Check if a statement node is a docstring (string expression)."""
+    if isinstance(node, ast.Expr):
+        # Python 3.8+ uses ast.Constant for string literals
+        if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
+            return True
+    return False
+
+
+def _find_first_body_line(func_node: ast.FunctionDef | ast.AsyncFunctionDef) -> int | None:
+    """
+    Find the line number of the first executable statement in a function body.
+
+    Skips docstrings if present. Returns None if function body is empty or
+    contains only a docstring.
+    """
+    body = func_node.body
+    if not body:
+        return None
+
+    # Check if first statement is a docstring - if so, skip it
+    start_idx = 0
+    if _is_docstring(body[0]):
+        start_idx = 1
+
+    # Get the first non-docstring statement
+    if start_idx < len(body):
+        return body[start_idx].lineno
+
+    # Function has only a docstring - fall back to docstring line
+    return body[0].lineno
+
+
+def _adjust_def_breakpoint(filepath: str, lineno: int) -> tuple[int, str | None]:
+    """
+    Check if a breakpoint is on a def line and adjust to first body statement.
+
+    Args:
+        filepath: Absolute path to the source file
+        lineno: Original line number
+
+    Returns:
+        Tuple of (adjusted_lineno, warning_message or None)
+    """
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            source = f.read()
+    except (OSError, UnicodeDecodeError):
+        return lineno, None
+
+    # Quick check: does this line look like a def?
+    lines = source.splitlines()
+    if lineno < 1 or lineno > len(lines):
+        return lineno, None
+
+    line_text = lines[lineno - 1].lstrip()
+    if not (line_text.startswith('def ') or line_text.startswith('async def ')):
+        return lineno, None
+
+    # Parse the file and find the function at this line
+    try:
+        tree = ast.parse(source, filename=filepath)
+    except SyntaxError:
+        return lineno, None
+
+    # Walk the AST to find function defined at this line
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.lineno == lineno:
+                # Found the function - get first body line
+                body_line = _find_first_body_line(node)
+                if body_line is not None and body_line != lineno:
+                    warning = (
+                        f"Adjusted breakpoint from line {lineno} (def) "
+                        f"to line {body_line} (first statement)"
+                    )
+                    return body_line, warning
+                # Body is on same line (one-liner) or empty - keep original
+                return lineno, None
+
+    return lineno, None
+
+
+def parse_breakpoint(spec: str, warn_stream: TextIO | None = None) -> Breakpoint:
     """
     Parse 'file:line' format.
 
+    If the breakpoint is on a function definition line, it will be automatically
+    adjusted to the first statement in the function body so it fires when the
+    function is called, not when the module is imported.
+
     Args:
         spec: String like "app/core.py:141"
+        warn_stream: Stream to print adjustment warnings (default: stderr)
 
     Returns:
         Breakpoint with absolute filepath
@@ -94,7 +183,13 @@ def parse_breakpoint(spec: str) -> Breakpoint:
     if not os.path.isfile(abs_path):
         raise ValueError(f"Breakpoint file not found: {filepath}")
 
-    return Breakpoint(filepath=abs_path, lineno=lineno, original=spec)
+    # Check and adjust def line breakpoints
+    adjusted_lineno, warning = _adjust_def_breakpoint(abs_path, lineno)
+    if warning:
+        stream = warn_stream if warn_stream is not None else sys.stderr
+        print(f"bottrace: {warning}", file=stream)
+
+    return Breakpoint(filepath=abs_path, lineno=adjusted_lineno, original=spec)
 
 
 def capture_stack(
