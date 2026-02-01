@@ -31,25 +31,38 @@ class RunFlags:
 
 
 def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
-    """Extract bottrace run flags while preserving script args."""
+    """Extract bottrace run flags while preserving script args.
+
+    Supports `--` separator: everything after `--` goes to script.
+    Example: bottrace run --calls -- script.py --verbose
+    """
     flags = RunFlags()
     remaining: list[str] = []
 
+    # Check for -- separator
+    if "--" in argv:
+        sep_idx = argv.index("--")
+        bottrace_args = argv[:sep_idx]
+        script_args = argv[sep_idx + 1:]  # Everything after --
+    else:
+        bottrace_args = argv
+        script_args = None  # Will be determined by remaining
+
     i = 0
-    while i < len(argv):
-        token = argv[i]
+    while i < len(bottrace_args):
+        token = bottrace_args[i]
         if token == "--calls":
             flags.trace_calls = True
             i += 1
         elif token == "--call-counts":
             flags.count_calls = True
             i += 1
-            if i < len(argv) and argv[i].isdigit():
-                flags.call_counts_limit = int(argv[i])
+            if i < len(bottrace_args) and bottrace_args[i].isdigit():
+                flags.call_counts_limit = int(bottrace_args[i])
                 i += 1
         elif token == "--on-exception":
-            if i + 1 < len(argv):
-                flags.on_exception = argv[i + 1]
+            if i + 1 < len(bottrace_args):
+                flags.on_exception = bottrace_args[i + 1]
                 i += 2
             else:
                 remaining.append(token)
@@ -58,9 +71,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
             flags.capture_locals = True
             i += 1
         elif token == "--timeout":
-            if i + 1 < len(argv):
+            if i + 1 < len(bottrace_args):
                 try:
-                    flags.timeout = int(argv[i + 1])
+                    flags.timeout = int(bottrace_args[i + 1])
                     i += 2
                 except ValueError:
                     remaining.append(token)
@@ -69,9 +82,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
                 remaining.append(token)
                 i += 1
         elif token == "--max-events":
-            if i + 1 < len(argv):
+            if i + 1 < len(bottrace_args):
                 try:
-                    flags.max_events = int(argv[i + 1])
+                    flags.max_events = int(bottrace_args[i + 1])
                     i += 2
                 except ValueError:
                     remaining.append(token)
@@ -80,9 +93,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
                 remaining.append(token)
                 i += 1
         elif token == "--max-depth":
-            if i + 1 < len(argv):
+            if i + 1 < len(bottrace_args):
                 try:
-                    flags.max_depth = int(argv[i + 1])
+                    flags.max_depth = int(bottrace_args[i + 1])
                     i += 2
                 except ValueError:
                     remaining.append(token)
@@ -91,15 +104,15 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
                 remaining.append(token)
                 i += 1
         elif token == "--include":
-            if i + 1 < len(argv):
-                flags.include_prefixes.append(argv[i + 1])
+            if i + 1 < len(bottrace_args):
+                flags.include_prefixes.append(bottrace_args[i + 1])
                 i += 2
             else:
                 remaining.append(token)
                 i += 1
         elif token == "--exclude":
-            if i + 1 < len(argv):
-                flags.exclude_prefixes.append(argv[i + 1])
+            if i + 1 < len(bottrace_args):
+                flags.exclude_prefixes.append(bottrace_args[i + 1])
                 i += 2
             else:
                 remaining.append(token)
@@ -108,23 +121,23 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
             flags.no_comprehensions = True
             i += 1
         elif token == "--breakpoint":
-            if i + 1 < len(argv):
-                flags.breakpoints.append(argv[i + 1])
+            if i + 1 < len(bottrace_args):
+                flags.breakpoints.append(bottrace_args[i + 1])
                 i += 2
             else:
                 remaining.append(token)
                 i += 1
         elif token == "--watch":
-            if i + 1 < len(argv):
-                flags.watches.append(argv[i + 1])
+            if i + 1 < len(bottrace_args):
+                flags.watches.append(bottrace_args[i + 1])
                 i += 2
             else:
                 remaining.append(token)
                 i += 1
         elif token == "--snapshots":
-            if i + 1 < len(argv):
+            if i + 1 < len(bottrace_args):
                 try:
-                    flags.max_snapshots = int(argv[i + 1])
+                    flags.max_snapshots = int(bottrace_args[i + 1])
                     i += 2
                 except ValueError:
                     remaining.append(token)
@@ -133,8 +146,8 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
                 remaining.append(token)
                 i += 1
         elif token == "--json-out":
-            if i + 1 < len(argv):
-                flags.json_out = argv[i + 1]
+            if i + 1 < len(bottrace_args):
+                flags.json_out = bottrace_args[i + 1]
                 i += 2
             else:
                 remaining.append(token)
@@ -146,6 +159,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
             remaining.append(token)
             i += 1
 
+    # If we had a -- separator, use script_args; otherwise use remaining
+    if script_args is not None:
+        return flags, script_args
     return flags, remaining
 
 

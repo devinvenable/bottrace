@@ -284,3 +284,37 @@ if __name__ == "__main__":
     assert result.returncode == 0
     assert "Call Counts (Top 20):" in result.stdout
 
+
+def test_bottrace_double_dash_separator(tmp_path):
+    """Test -- separator passes args to script, not bottrace."""
+    # Create a script that prints its args
+    script_content = """
+import sys
+print(f"args={sys.argv[1:]}")
+"""
+    script_file = tmp_path / "print_args.py"
+    script_file.write_text(script_content)
+
+    # Without separator, --calls would be consumed by bottrace (normal behavior)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "bottrace",
+            "run",
+            "--calls",
+            "--",
+            str(script_file),
+            "--windowed",
+            "--other",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    # Args after -- should be passed to script
+    assert "--windowed" in result.stdout
+    assert "--other" in result.stdout
+    # --calls should have been consumed by bottrace (we should see CALL traces)
+    assert "CALL <module>" in result.stdout
+

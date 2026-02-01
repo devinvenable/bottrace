@@ -182,6 +182,9 @@ class BreakpointTracer:
             (bp.filepath, bp.lineno): bp for bp in breakpoints
         }
 
+        # Track hit counts per breakpoint (keyed by original spec like "file.py:42")
+        self._hit_counts: dict[str, int] = {}
+
         # Path filtering (reuse existing pattern)
         self._include_prefixes = [os.path.abspath(p) for p in (include_prefixes or [])]
         self._exclude_prefixes = [os.path.abspath(p) for p in (exclude_prefixes or [])]
@@ -234,6 +237,9 @@ class BreakpointTracer:
         import time
         from bottrace.breakpoints import capture_stack, evaluate_watch, Snapshot
 
+        # Track hit count
+        self._hit_counts[bp.original] = self._hit_counts.get(bp.original, 0) + 1
+
         stack = capture_stack(
             frame,
             include_locals=self._include_locals,
@@ -261,6 +267,22 @@ class BreakpointTracer:
     def limit_reached(self) -> bool:
         """Whether snapshot limit has been reached."""
         return self._limit_reached
+
+    def print_hit_summary(self, stream: TextIO | None = None) -> None:
+        """Print breakpoint hit count summary.
+
+        Args:
+            stream: Optional stream to print to (defaults to stderr).
+        """
+        if not self._hit_counts:
+            return
+
+        out = stream or sys.stderr
+        print("\nBreakpoint hits:", file=out)
+        # Sort by hit count descending
+        sorted_hits = sorted(self._hit_counts.items(), key=lambda x: x[1], reverse=True)
+        for bp_spec, count in sorted_hits:
+            print(f"  {bp_spec} - {count} hits", file=out)
 
 
 def install_breakpoint_tracer(
