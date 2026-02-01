@@ -403,3 +403,207 @@ for i in range(5):
     # JSON should have 5 snapshots
     data = json.loads(json_out.read_text())
     assert len(data["snapshots"]) == 5
+
+
+# Tests for def line breakpoint adjustment
+
+
+def test_breakpoint_on_def_line_adjusted(tmp_path):
+    """Test that breakpoint on 'def' line is adjusted to first body statement."""
+    script = tmp_path / "def_test.py"
+    script.write_text("""def foo():
+    x = 1
+    return x
+
+if __name__ == "__main__":
+    foo()
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:1",  # line 1 is 'def foo():'
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # Should warn about adjustment
+    assert "Adjusted breakpoint from line 1 (def) to line 2" in result.stderr
+    # Snapshot should fire when foo() is called, not at import
+    assert json_out.exists()
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    # Should capture at line 2 inside foo()
+    snap = data["snapshots"][0]
+    assert snap["stack"][0]["function"] == "foo"
+    assert snap["stack"][0]["lineno"] == 2
+
+
+def test_breakpoint_on_async_def_line(tmp_path):
+    """Test that breakpoint on 'async def' line is adjusted."""
+    script = tmp_path / "async_def_test.py"
+    script.write_text("""import asyncio
+
+async def bar():
+    x = 42
+    return x
+
+if __name__ == "__main__":
+    asyncio.run(bar())
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",  # line 3 is 'async def bar():'
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    assert "Adjusted breakpoint from line 3 (def) to line 4" in result.stderr
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    assert data["snapshots"][0]["stack"][0]["function"] == "bar"
+
+
+def test_breakpoint_on_def_with_docstring(tmp_path):
+    """Test that breakpoint skips docstring and goes to first real statement."""
+    script = tmp_path / "docstring_test.py"
+    script.write_text('''def documented():
+    """This is a docstring."""
+    x = 1
+    return x
+
+if __name__ == "__main__":
+    documented()
+''')
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:1",  # 'def documented():'
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # Should skip docstring (line 2) and adjust to line 3
+    assert "Adjusted breakpoint from line 1 (def) to line 3" in result.stderr
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    assert data["snapshots"][0]["stack"][0]["lineno"] == 3
+
+
+def test_breakpoint_on_non_def_line_not_adjusted(tmp_path):
+    """Test that non-def lines are not adjusted."""
+    script = tmp_path / "non_def_test.py"
+    script.write_text("""x = 1
+y = 2
+print(x + y)
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:2",  # 'y = 2' - not a def
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # Should NOT have adjustment warning
+    assert "Adjusted breakpoint" not in result.stderr
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    assert data["snapshots"][0]["stack"][0]["lineno"] == 2
+
+
+def test_breakpoint_on_oneliner_def(tmp_path):
+    """Test one-liner function: def foo(): return 1.
+
+    For one-liners, the def and body are on the same line, so we can't
+    adjust - breakpoint fires both at module load (def) and function call.
+    This is a Python limitation, not something we can work around.
+    """
+    script = tmp_path / "oneliner_test.py"
+    # Note: one-liner functions have body on same line as def
+    script.write_text("""def oneliner(): return 42
+
+if __name__ == "__main__":
+    result = oneliner()
+    print(result)
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:1",  # 'def oneliner(): return 42'
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # One-liner: body is on same line as def, so no adjustment possible.
+    # Breakpoint fires twice: once at import (def), once at call (body).
+    # This is expected Python behavior for same-line code.
+    assert "Adjusted breakpoint" not in result.stderr
+    data = json.loads(json_out.read_text())
+    # Fires at both import (def executed) and call (body executed)
+    assert len(data["snapshots"]) == 2
+    # First hit is at module level (defining the function)
+    assert data["snapshots"][0]["stack"][0]["function"] == "<module>"
+    # Second hit is inside the function
+    assert data["snapshots"][1]["stack"][0]["function"] == "oneliner"
+
+
+def test_breakpoint_on_def_fires_on_call_not_import(tmp_path):
+    """Verify def-line breakpoint fires when function is called, not at import."""
+    script = tmp_path / "call_not_import.py"
+    script.write_text("""def target():
+    marker = "CALLED"
+    return marker
+
+# This runs at import time
+import_marker = "IMPORT"
+
+if __name__ == "__main__":
+    # This runs when function is called
+    target()
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:1",  # def target():
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    # Breakpoint should fire when target() is called
+    assert len(data["snapshots"]) == 1
+    snap = data["snapshots"][0]
+    # The 'marker' variable should be visible in locals
+    # (meaning we're inside the function, not at import)
+    assert snap["stack"][0]["function"] == "target"
