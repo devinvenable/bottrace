@@ -196,3 +196,14 @@
 # 
 # Task 31 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
 # Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 17 (Task 32) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-32:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - No new .md files since last check
+# - Main docs unchanged (README Jan 30, SPEC Jan 29, USE_CASES Jan 30, BACKLOG Jan 30 - all KEEP)
+# 
+# Task 32 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
