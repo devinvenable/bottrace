@@ -84,7 +84,8 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
         elif token == "--max-events":
             if i + 1 < len(bottrace_args):
                 try:
-                    flags.max_events = int(bottrace_args[i + 1])
+                    max_events = int(bottrace_args[i + 1])
+                    flags.max_events = None if max_events <= 0 else max_events
                     i += 2
                 except ValueError:
                     remaining.append(token)
@@ -221,7 +222,7 @@ def main() -> int:
         "--max-events",
         type=int,
         metavar="N",
-        help="Stop tracing after N events",
+        help="Stop tracing after N events (0 or -1 for unlimited)",
     )
     run_parser.add_argument(
         "--max-depth",
