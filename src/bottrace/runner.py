@@ -10,6 +10,8 @@ from pathlib import Path
 
 from bottrace.tracer import (
     install_call_tracer,
+    install_monitoring_breakpoint_tracer,
+    install_monitoring_tracer,
     stop_tracer,
     BreakpointTracer,
     combined_trace,
@@ -132,6 +134,7 @@ def run_script(
     max_snapshots: int | None = None,
     json_out: str | None = None,
     verbose: bool = False,
+    backend: str | None = "auto",
 ) -> int:
     """
     Run a Python script with the given arguments.
@@ -172,6 +175,20 @@ def run_script(
         print(f"bottrace: error: not a file: {script_path}", file=sys.stderr)
         return 1
 
+    backend = (backend or "auto").lower()
+    if backend not in {"auto", "monitoring", "settrace"}:
+        print(f"bottrace: error: invalid backend '{backend}'", file=sys.stderr)
+        return 1
+
+    use_monitoring = False
+    if backend == "auto":
+        use_monitoring = hasattr(sys, "monitoring") and sys.version_info >= (3, 12)
+    elif backend == "monitoring":
+        if not hasattr(sys, "monitoring") or sys.version_info < (3, 12):
+            print("bottrace: error: sys.monitoring requires Python 3.12+", file=sys.stderr)
+            return 1
+        use_monitoring = True
+
     # Set up sys.argv for the target script
     # sys.argv[0] should be the script path, followed by its arguments
     original_argv = sys.argv.copy()
@@ -196,16 +213,28 @@ def run_script(
 
         # Set up call tracer if requested
         if trace_calls or count_calls:
-            tracer = install_call_tracer(
-                all_includes,
-                exclude_prefixes=exclude_prefixes,
-                max_events=max_events,
-                max_depth=max_depth,
-                count_calls=count_calls,
-                call_counts_limit=call_counts_limit,
-                trace_calls=trace_calls,
-                no_comprehensions=no_comprehensions,
-            )
+            if use_monitoring:
+                tracer = install_monitoring_tracer(
+                    all_includes,
+                    exclude_prefixes=exclude_prefixes,
+                    max_events=max_events,
+                    max_depth=max_depth,
+                    count_calls=count_calls,
+                    call_counts_limit=call_counts_limit,
+                    trace_calls=trace_calls,
+                    no_comprehensions=no_comprehensions,
+                )
+            else:
+                tracer = install_call_tracer(
+                    all_includes,
+                    exclude_prefixes=exclude_prefixes,
+                    max_events=max_events,
+                    max_depth=max_depth,
+                    count_calls=count_calls,
+                    call_counts_limit=call_counts_limit,
+                    trace_calls=trace_calls,
+                    no_comprehensions=no_comprehensions,
+                )
             # Give watchdog access to tracer for printing summary on timeout
             if watchdog is not None:
                 watchdog.set_tracer(tracer, count_calls=count_calls)
@@ -230,26 +259,37 @@ def run_script(
                 verbose=verbose,
             )
 
-            # Create breakpoint tracer
-            bp_tracer = BreakpointTracer(
-                breakpoints=parsed_bps,
-                watches=watches or [],
-                snapshot_writer=snapshot_writer,
-                max_snapshots=max_snapshots,
-                include_locals=True,
-                include_prefixes=all_includes,
-                exclude_prefixes=exclude_prefixes,
-            )
+            if use_monitoring:
+                bp_tracer = install_monitoring_breakpoint_tracer(
+                    breakpoints=parsed_bps,
+                    watches=watches or [],
+                    snapshot_writer=snapshot_writer,
+                    max_snapshots=max_snapshots,
+                    include_locals=True,
+                    include_prefixes=all_includes,
+                    exclude_prefixes=exclude_prefixes,
+                )
+            else:
+                bp_tracer = BreakpointTracer(
+                    breakpoints=parsed_bps,
+                    watches=watches or [],
+                    snapshot_writer=snapshot_writer,
+                    max_snapshots=max_snapshots,
+                    include_locals=True,
+                    include_prefixes=all_includes,
+                    exclude_prefixes=exclude_prefixes,
+                )
 
             # Give watchdog access to bp_tracer for printing hit summary on timeout
             if watchdog is not None:
                 watchdog.set_bp_tracer(bp_tracer)
 
-            # If we have both tracers, use combined trace function
-            if tracer:
-                sys.settrace(combined_trace(tracer, bp_tracer))
-            else:
-                sys.settrace(bp_tracer.trace)
+            if not use_monitoring:
+                # If we have both tracers, use combined trace function
+                if tracer:
+                    sys.settrace(combined_trace(tracer, bp_tracer))
+                else:
+                    sys.settrace(bp_tracer.trace)
 
         # Run the script using runpy, which handles __name__ == "__main__" correctly
         runpy.run_path(str(path), run_name="__main__")
@@ -279,13 +319,20 @@ def run_script(
     finally:
         if watchdog is not None:
             watchdog.cancel()
-        if tracer or bp_tracer:
+        if use_monitoring:
+            if tracer and hasattr(tracer, "stop"):
+                tracer.stop()
+            if bp_tracer and hasattr(bp_tracer, "stop"):
+                bp_tracer.stop()
+        elif tracer or bp_tracer:
             stop_tracer()
             sys.settrace(previous_trace)
-            if tracer and count_calls:
-                tracer.print_summary()
-            if bp_tracer:
-                bp_tracer.print_hit_summary()
+        if tracer and count_calls:
+            tracer.print_summary()
+        if bp_tracer:
+            bp_tracer.print_hit_summary()
         if snapshot_writer:
             snapshot_writer.finalize()
+        if sys.gettrace() is not previous_trace:
+            sys.settrace(previous_trace)
         sys.argv = original_argv

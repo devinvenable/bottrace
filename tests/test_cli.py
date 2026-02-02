@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 EXAMPLES_DIR = Path(__file__).parent.parent / "examples"
 
@@ -103,6 +105,31 @@ def test_bottrace_run_calls():
     assert "RETURN inner" in result.stdout
     assert "RETURN outer" in result.stdout
     assert "RETURN main" in result.stdout
+
+
+def test_bottrace_run_backend_settrace():
+    """Test explicitly selecting the settrace backend."""
+    call_script = EXAMPLES_DIR / "calls.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(call_script), "--backend", "settrace", "--calls"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "CALL main" in result.stdout
+
+
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="sys.monitoring requires Python 3.12+")
+def test_bottrace_run_backend_monitoring():
+    """Test explicitly selecting the sys.monitoring backend."""
+    call_script = EXAMPLES_DIR / "calls.py"
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", str(call_script), "--backend", "monitoring", "--calls"],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0
+    assert "CALL main" in result.stdout
 
 
 def test_bottrace_run_comprehensions_present():
@@ -317,4 +344,3 @@ print(f"args={sys.argv[1:]}")
     assert "--other" in result.stdout
     # --calls should have been consumed by bottrace (we should see CALL traces)
     assert "CALL <module>" in result.stdout
-
