@@ -482,3 +482,172 @@
 # 
 # Task 58 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
 # Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 43 (Task 64) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-61:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No .md files modified since Jan 31
+# 
+# Task 64 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 44 (Task 65) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-62:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No .md files modified since Jan 30
+# 
+# Task 65 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 45 (Task 66) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-63:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No new .md files since last check
+# 
+# Task 66 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 46 (Task 67) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-65:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No new .md files since last check
+# 
+# Task 67 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 47 (Task 69) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-66:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No new .md files since last check
+# 
+# Task 69 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 48 (Task 71) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-68:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No new .md files since last check
+# 
+# Task 71 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 49 (Task 72) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-69:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No new .md files since last check
+# 
+# Task 72 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 50 (Task 73) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-70:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No new .md files since last check
+# 
+# Task 73 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 51 (Task 74) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-71:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No .md files modified since Jan 30
+# 
+# Task 74 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 52 (Task 75) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-72:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No .md files modified since Jan 30
+# 
+# Task 75 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 53 (Task 76) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-73:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No .md files modified since Jan 30
+# 
+# Task 76 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 54 (Task 77) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-74:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No .md files modified since Jan 30
+# 
+# Task 77 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+# === Consolidation Pass 55 (Task 80) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-75:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Verified: 0 pending proposals
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No .md files modified since Jan 30
+# 
+# Task 80 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 56 (Task 82) - 2026-02-01 ===
+# Routine check by claude-dev-bottrace-81:
+# - Verified: 25 canon claims (all active with evidence)
+# - Verified: 4 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing)
+# - Pending proposals: 3 (from Task 81 research, not doc consolidation - P11, P12, P13)
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - No .md files modified since Jan 30
+# 
+# Task 82 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 57 (Task 84) - 2026-02-02 ===
+# Processed by claude-dev-bottrace-84:
+# 
+# 1. docs/research/sys-monitoring-pep669.md - COMPRESSED
+#    - Archived to research table: R0
+#    - Extracted 3 new canon claims:
+#      C26: sys.monitoring.performance = 3x faster than settrace
+#      C27: sys.monitoring.PY_START = fires for all Python entries
+#      C28: sys.monitoring.tool_ids = limit 0-5, use 2-5
+#    - Added decision D5: sys-monitoring-go
+#    - Rejected P11 (C-extension limitation) - research found it incorrect for most cases
+#    - Compressed from 162 lines to 38 lines (77% reduction)
+#
+# Task 84 "Consolidate 5 docs to canon/decisions" - PROCESSED 1 NEW FILE
+# Only 1 new doc since last pass (research doc from Task 81).
