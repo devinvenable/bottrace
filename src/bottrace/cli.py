@@ -22,6 +22,7 @@ class RunFlags:
         self.include_prefixes = []
         self.exclude_prefixes = []
         self.no_comprehensions = False
+        self.backend = "auto"
         # Breakpoint snapshot flags
         self.breakpoints = []
         self.watches = []
@@ -121,6 +122,13 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
         elif token == "--no-comprehensions":
             flags.no_comprehensions = True
             i += 1
+        elif token == "--backend":
+            if i + 1 < len(bottrace_args):
+                flags.backend = bottrace_args[i + 1]
+                i += 2
+            else:
+                remaining.append(token)
+                i += 1
         elif token == "--breakpoint":
             if i + 1 < len(bottrace_args):
                 flags.breakpoints.append(bottrace_args[i + 1])
@@ -248,6 +256,12 @@ def main() -> int:
         help="Skip tracing list/dict/set comprehensions and generator expressions",
     )
     run_parser.add_argument(
+        "--backend",
+        choices=["auto", "monitoring", "settrace"],
+        default="auto",
+        help="Tracing backend to use (default: auto)",
+    )
+    run_parser.add_argument(
         "--breakpoint",
         action="append",
         metavar="FILE:LINE",
@@ -309,6 +323,7 @@ def main() -> int:
             include_prefixes=flags.include_prefixes or None,
             exclude_prefixes=flags.exclude_prefixes or None,
             no_comprehensions=flags.no_comprehensions,
+            backend=flags.backend,
             breakpoints=flags.breakpoints or None,
             watches=flags.watches or None,
             max_snapshots=flags.max_snapshots,
