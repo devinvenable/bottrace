@@ -651,3 +651,358 @@
 #
 # Task 84 "Consolidate 5 docs to canon/decisions" - PROCESSED 1 NEW FILE
 # Only 1 new doc since last pass (research doc from Task 81).
+
+# === Consolidation Pass 58 (Task 87) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-85:
+# - Verified: 29 canon claims (was 28, +1 from P14)
+# - Verified: 5 architecture decisions
+# - Accepted pending proposal P14:
+#   - architecture.core-tech.sys.settrace_for_Python_<3.12_and_sys.monitoring_for_Python_3.12+
+#   - Evidence: src/bottrace/tracer.py:137,300
+# - Only 4 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md (all KEEP)
+# - Research doc docs/research/sys-monitoring-pep669.md already processed (Pass 57)
+# - No .md files modified since last check
+# 
+# Task 87 "Consolidate 5 docs to canon/decisions" - PROCESSED P14
+# Accepted proposal updating architecture.core-tech to reflect dual-backend (settrace + monitoring).
+
+# === Consolidation Pass 59 (Task 88) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-86:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (all older than 2026-02-01 18:31:19)
+# 
+# Task 88 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 60 (Task 89) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-87:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (sys-monitoring-pep669.md processed in Pass 57)
+# 
+# Task 89 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 61 (Task 90) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-89:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: sys-monitoring-pep669.md at Feb 1 18:02, already processed)
+#
+# Task 90 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 62 (Task 92) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-90:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: sys-monitoring-pep669.md at Feb 1 18:02, already processed)
+#
+# Task 92 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 63 (Task 93) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-91:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check
+#
+# Task 93 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 64 (Task 94) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-92:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check
+#
+# Task 94 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 65 (Task 95) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-93:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check
+#
+# Task 95 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 66 (Task 96) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-94:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check
+#
+# Task 96 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 67 (Task 97) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-95:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: sys-monitoring-pep669.md at Feb 1 18:02)
+#
+# Task 97 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 68 (Task 98) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-96:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 17:11)
+#
+# Task 98 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 69 (Task 99) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-97:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 99 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 70 (Task 100) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-98:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 100 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 71 (Task 101) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-99:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 101 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 72 (Task 102) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-100:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 102 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 73 (Task 103) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-101:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 103 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 74 (Task 104) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-102:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 104 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 75 (Task 105) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-103:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 105 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 76 (Task 106) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-104:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last consolidation check
+#
+# Task 106 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+# === Consolidation Pass 77 (Task 107) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-105:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 107 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 78 (Task 108) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-106:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 108 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+
+# === Consolidation Pass 79 (Task 109) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-107:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 109 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+# === Consolidation Pass 80 (Task 110) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-108:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check
+#
+# Task 110 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 81 (Task 111) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-109:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (most recent: Feb 1 18:02)
+#
+# Task 111 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+
+# === Consolidation Pass 82 (Task 112) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-110:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check
+#
+# Task 112 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 83 (Task 113) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-111:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (timestamps confirm all predate .consolidation-done)
+#
+# Task 113 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 84 (Task 114) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-112:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (find -newer .consolidation-done returned empty)
+#
+# Task 114 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 85 (Task 115) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-113:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (find -newer returned empty)
+#
+# Task 115 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 86 (Task 116) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-114:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (find -newer returned empty)
+#
+# Task 116 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 87 (Task 117) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-115:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (find -newer returned empty)
+#
+# Task 117 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 88 (Task 118) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-116:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No .md files modified since last check (find -newer returned empty)
+#
+# Task 118 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 89 (Task 119) - 2026-02-02 ===
+# Routine check by claude-dev-bottrace-117:
+# - Verified: 29 canon claims (all active with evidence)
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - Verified: 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No new .md files to process
+#
+# Task 119 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
