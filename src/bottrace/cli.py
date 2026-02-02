@@ -6,6 +6,9 @@ import sys
 from bottrace import __version__
 from bottrace.runner import run_script
 
+# Default timeout in seconds (safety limit to prevent runaway execution)
+DEFAULT_TIMEOUT = 60
+
 
 class RunFlags:
     """Container for extracted run flags."""
@@ -168,6 +171,10 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
             remaining.append(token)
             i += 1
 
+    # Apply default timeout if not explicitly set (--timeout 0 means unlimited)
+    if flags.timeout is None:
+        flags.timeout = DEFAULT_TIMEOUT
+
     # If we had a -- separator, use script_args; otherwise use remaining
     if script_args is not None:
         return flags, script_args
@@ -224,7 +231,7 @@ def main() -> int:
         "--timeout",
         type=int,
         metavar="N",
-        help="Kill execution after N seconds",
+        help=f"Kill execution after N seconds (default: {DEFAULT_TIMEOUT}, use 0 for unlimited)",
     )
     run_parser.add_argument(
         "--max-events",
@@ -309,6 +316,8 @@ def main() -> int:
         return 0
 
     if args.command == "run":
+        # --timeout 0 means unlimited (no timeout)
+        effective_timeout = None if flags.timeout == 0 else flags.timeout
         return run_script(
             args.script,
             args.args,
@@ -317,7 +326,7 @@ def main() -> int:
             call_counts_limit=flags.call_counts_limit,
             on_exception=flags.on_exception,
             capture_locals=flags.capture_locals,
-            timeout=flags.timeout,
+            timeout=effective_timeout,
             max_events=flags.max_events,
             max_depth=flags.max_depth,
             include_prefixes=flags.include_prefixes or None,

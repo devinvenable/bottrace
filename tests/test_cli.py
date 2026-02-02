@@ -344,3 +344,50 @@ print(f"args={sys.argv[1:]}")
     assert "--other" in result.stdout
     # --calls should have been consumed by bottrace (we should see CALL traces)
     assert "CALL <module>" in result.stdout
+
+
+def test_bottrace_default_timeout_in_help():
+    """Test that --help shows the default timeout value."""
+    import os
+    import re
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(Path(__file__).parent.parent / "src")
+    result = subprocess.run(
+        [sys.executable, "-m", "bottrace", "run", "--help"],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    assert result.returncode == 0
+    assert "default: 60" in result.stdout
+    # Check for "0 for unlimited" (may be split across lines with extra spaces)
+    normalized = re.sub(r'\s+', ' ', result.stdout)
+    assert "0 for unlimited" in normalized
+
+
+def test_bottrace_timeout_zero_means_unlimited(tmp_path):
+    """Test that --timeout 0 means no timeout (unlimited)."""
+    from bottrace.cli import _extract_run_flags
+
+    # --timeout 0 should set flags.timeout to 0 (which becomes None in main)
+    flags, _ = _extract_run_flags(["--timeout", "0", "script.py"])
+    assert flags.timeout == 0
+
+
+def test_bottrace_default_timeout_applied():
+    """Test that default timeout of 60s is applied when not specified."""
+    from bottrace.cli import _extract_run_flags, DEFAULT_TIMEOUT
+
+    # No timeout specified -> should get default
+    flags, _ = _extract_run_flags(["script.py"])
+    assert flags.timeout == DEFAULT_TIMEOUT
+    assert flags.timeout == 60
+
+
+def test_bottrace_explicit_timeout_overrides_default():
+    """Test that explicit --timeout overrides the default."""
+    from bottrace.cli import _extract_run_flags
+
+    # Explicit timeout should override default
+    flags, _ = _extract_run_flags(["--timeout", "120", "script.py"])
+    assert flags.timeout == 120
