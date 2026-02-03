@@ -1528,3 +1528,14 @@
 #   - docs/BACKLOG.md: future planning (KEEP)
 #   - docs/research/sys-monitoring-pep669.md: compressed with C026-C028 refs
 # Canon: 30 claims, Decisions: 5 (D1-D5). No new facts to extract.
+
+# === Consolidation Pass 141 (Task 174) - 2026-02-03 ===
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (archived R001)
+# Canon: 30 claims, 5 decisions, 0 pending proposals
+# Note: pyproject.toml requires Python 3.10+ (C011 says "Python 3.x" - imprecise but not wrong)
+# No new docs to process. Consolidation complete.
