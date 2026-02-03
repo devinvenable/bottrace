@@ -1295,3 +1295,13 @@
 #
 # Task 147 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
 # Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 115 - 2026-02-03 ===
+# Verified all 5 docs remain processed:
+# - docs/research/sys-monitoring-pep669.md: Archived as R001, claims C026-C028, decision D5
+# - docs/SPEC.md: KEEP - authoritative v0 spec (C012), facts in C001-C016, C023
+# - docs/USE_CASES.md: KEEP - methodology doc (C016), patterns in C013-C016, D4
+# - docs/BACKLOG.md: KEEP - future plans, not canonical facts
+# - README.md: KEEP - user-facing documentation
+#
+# No new facts to extract. All canonical content captured.
