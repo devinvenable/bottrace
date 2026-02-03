@@ -1305,3 +1305,11 @@
 # - README.md: KEEP - user-facing documentation
 #
 # No new facts to extract. All canonical content captured.
+# === Consolidation Pass 116 (Task 149) - 2026-02-03 ===
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (Pass 57)
+# Canon: 30 claims, 5 decisions - consolidation complete.
