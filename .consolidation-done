@@ -1171,3 +1171,21 @@
 #
 # Task 136 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
 # Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 105 - 2026-02-03 ===
+# Reviewed all 5 docs (research/sys-monitoring-pep669.md, SPEC.md, USE_CASES.md, README.md, BACKLOG.md)
+# 
+# New proposal added:
+# - P16: settrace.limitation.c_extension_calls_not_traced
+#   "sys.settrace() does not fire CALL events for C->Python calls"
+#   Evidence: docs/SPEC.md:267-275, README.md:429
+#   Extracted from SPEC.md section 8.4 - important constraint for --calls/--call-counts usage
+#
+# Docs status unchanged:
+# - research/sys-monitoring-pep669.md: Already compressed, has canon refs [C26,C27,C28,D5]
+# - SPEC.md: KEEP - authoritative spec (C012)
+# - USE_CASES.md: KEEP - methodology/patterns (C016)
+# - README.md: KEEP - user-facing docs
+# - BACKLOG.md: KEEP - future work, not canonical
+#
+# Awaiting: P16 needs Librarian review
