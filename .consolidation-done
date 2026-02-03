@@ -1564,3 +1564,13 @@
 # - C022 call_counts: tracer.py:26-27,88-90,105-120 ✓
 #
 # No new facts to extract. Canon has 30 claims, 5 decisions.
+
+# === Consolidation Pass 144 (Task 177) - 2026-02-03 ===
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (archived R001)
+# Canon: 30 claims, 5 decisions (D1-D5), 0 pending proposals
+# No new docs to process. Consolidation complete.
