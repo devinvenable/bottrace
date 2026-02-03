@@ -1283,3 +1283,15 @@
 #
 # Task 146 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
 # Consolidation remains complete from previous passes.
+
+# === Consolidation Pass 114 (Task 147) - 2026-02-03 ===
+# Routine check by claude-dev-bottrace-144:
+# - Verified: 30 canon claims (all active with evidence)
+#   - C001-C030 covering: architecture, features, constraints, output contracts, limits
+# - Verified: 5 architecture decisions (cli-first, controller-not-debugger, exit-code-conventions, progressive-narrowing, sys-monitoring-go)
+# - 0 pending proposals
+# - Only 5 main .md files: README.md, docs/SPEC.md, docs/USE_CASES.md, docs/BACKLOG.md, docs/research/sys-monitoring-pep669.md
+# - No new .md files to process (find -newer returned empty)
+#
+# Task 147 "Consolidate 5 docs to canon/decisions" - NO NEW WORK NEEDED
+# Consolidation remains complete from previous passes.
