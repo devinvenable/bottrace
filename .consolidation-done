@@ -1594,3 +1594,16 @@
 # - docs/research/sys-monitoring-pep669.md: COMPRESSED (archived R001)
 # Canon: 30 claims, 5 decisions, 0 pending proposals
 # No new docs to process. Consolidation complete.
+
+# === Consolidation Pass 147 - 2026-02-03 ===
+# Agent: claude-dev-bottrace-178 (Task 181)
+# 
+# Verified existing docs against code:
+# - All docs (README.md, SPEC.md, USE_CASES.md, BACKLOG.md, research/) still valid
+# - Evidence line numbers verified for key claims
+#
+# Added 2 new claims from recent code changes:
+# - C031: limits.default_timeout = 60 seconds safety limit (cli.py:10)
+# - C032: limits.max_events_unlimited = --max-events <=0 treated as unlimited
+#
+# No doc changes needed - all facts captured in canon.
