@@ -1714,3 +1714,12 @@
 # - C023 verified: EXIT_TIMEOUT=124 at src/bottrace/runner.py:21
 #
 # All canon facts remain accurate. No new docs to process.
+
+# === Consolidation Pass 156 - 2026-02-03 ===
+# Task 190: Verified all 5 docs processed
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec)
+# - docs/USE_CASES.md: KEEP (workflow patterns)
+# - docs/BACKLOG.md: KEEP (future work)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (refs C026-C028, D5)
+# Canon: 32 claims verified, 5 decisions active, 0 pending proposals
