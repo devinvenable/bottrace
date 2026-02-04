@@ -1882,3 +1882,22 @@
 #
 # Canon: 32 claims, 5 decisions, 0 pending proposals
 # No new docs to process. Consolidation complete.
+
+# === Consolidation Pass 166 (Task 200) - 2026-02-04 ===
+# Agent: claude-dev-bottrace-197
+# 
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (refs canon)
+#
+# Spot-checks verified:
+# - C031: DEFAULT_TIMEOUT=60 at src/bottrace/cli.py:10 ✓
+# - C023: EXIT_TIMEOUT=124 at src/bottrace/runner.py:21 ✓
+# - C021: no_comprehensions at src/bottrace/tracer.py:29,39,71 ✓
+# - C024: SAFE_BUILTINS at src/bottrace/breakpoints.py:16 ✓
+#
+# Canon: 32 claims, 5 decisions, 0 pending proposals
+# No new docs to process. Consolidation complete.
