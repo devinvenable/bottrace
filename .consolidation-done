@@ -1956,3 +1956,26 @@
 #
 # Canon: 32 claims, 5 decisions, 0 pending proposals
 # No new docs to process. Consolidation complete.
+
+# === Consolidation Pass - 2026-02-04 (Task 204) ===
+# Verification: All 5 docs reviewed, canon/decisions complete
+# 
+# docs/SPEC.md - VERIFIED KEEP
+#   - All key facts captured: C001-C016 (identity, architecture, constraints)
+#   - Features: C017-C032 (exception, locals, breakpoint, depth, call-counts, timeout, etc.)
+#   - Decisions: D1-D4 (cli-first, controller-not-debugger, exit-codes, progressive-narrowing)
+#
+# docs/USE_CASES.md - VERIFIED KEEP
+#   - Methodology doc (per C016), not canonical facts
+#   - Agent workflow patterns remain as reference
+#
+# README.md - VERIFIED KEEP
+#   - User-facing documentation, essential for onboarding
+#
+# docs/BACKLOG.md - VERIFIED KEEP
+#   - Future planning doc, intentionally mutable, not facts
+#
+# docs/research/sys-monitoring-pep669.md - VERIFIED PROCESSED
+#   - Already compressed with refs to [C26-C28] and D5
+#
+# No new facts to extract. All docs properly categorized.
