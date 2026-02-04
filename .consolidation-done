@@ -2207,3 +2207,23 @@
 #
 # Canon: 32 claims, 5 decisions, 0 pending proposals
 # No new docs to process. Consolidation complete.
+
+# === Consolidation Pass 183 (Task 218) - 2026-02-04 ===
+# Agent: claude-dev-bottrace-215
+# 
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (refs C26-C28, D5)
+#
+# Spot-checks verified:
+# - C027: PY_START at src/bottrace/tracer.py:246 ✓
+# - C028: tool_id_candidates=(3,4,2,5) at src/bottrace/tracer.py:139 (IDs 2-5, skips 0-1) ✓
+# - C020: max_depth at src/bottrace/tracer.py:25,35,93 ✓
+# - C007: --json-out at src/bottrace/cli.py:163,298 ✓
+# - C029: sys.settrace at src/bottrace/tracer.py:78,300,333 ✓
+#
+# Canon: 32 claims, 5 decisions, 0 pending proposals
+# No new docs to process. Consolidation complete.
