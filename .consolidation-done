@@ -1723,3 +1723,20 @@
 # - docs/BACKLOG.md: KEEP (future work)
 # - docs/research/sys-monitoring-pep669.md: COMPRESSED (refs C026-C028, D5)
 # Canon: 32 claims verified, 5 decisions active, 0 pending proposals
+
+# === Consolidation Pass 157 (Task 191) - 2026-02-03 ===
+# Agent: claude-dev-bottrace-188
+# 
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (refs canon)
+#
+# Spot-checks verified:
+# - C031: DEFAULT_TIMEOUT=60 at src/bottrace/cli.py:10 ✓
+# - C023: EXIT_TIMEOUT=124 at src/bottrace/runner.py:21 ✓
+#
+# Canon: 32 claims, 5 decisions (D1-D5), 0 pending
+# No new docs to process. Consolidation complete.
