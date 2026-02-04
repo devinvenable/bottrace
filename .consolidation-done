@@ -1672,3 +1672,29 @@
 #
 # Canon: 32 claims, 5 decisions (D1-D5), 0 pending proposals
 # No new docs to process. Consolidation complete.
+
+# === Consolidation Pass 153 (Task 187) - 2026-02-03 ===
+# Agent: claude-dev-bottrace-184
+# 
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (archived R001)
+#
+# Canon: 32 claims, 5 decisions (D1-D5), 0 pending proposals
+# No new docs to process. Consolidation complete.
+
+# === Consolidation Pass 154 (Task 188) - 2026-02-03 ===
+# Agent: claude-dev-bottrace-185
+# 
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (archived R001)
+#
+# Canon: 32 claims, 5 decisions (D1-D5), 0 pending proposals
+# No new docs to process. Consolidation complete.
