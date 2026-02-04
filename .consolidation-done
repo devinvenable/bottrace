@@ -2169,3 +2169,21 @@
 #
 # Canon: 32 claims, 5 decisions, 0 pending proposals
 # No new docs to process. Consolidation complete.
+
+# === Consolidation Pass 181 (Task 216) - 2026-02-04 ===
+# Agent: claude-dev-bottrace-213
+# 
+# Verified all 5 docs remain processed:
+# - README.md: KEEP (user-facing)
+# - docs/SPEC.md: KEEP (authoritative spec, C012)
+# - docs/USE_CASES.md: KEEP (workflow patterns, C016)
+# - docs/BACKLOG.md: KEEP (future plans)
+# - docs/research/sys-monitoring-pep669.md: COMPRESSED (refs C26-C28, D5)
+#
+# Spot-checks verified:
+# - C024: SAFE_BUILTINS at src/bottrace/breakpoints.py:16 ✓
+# - C032: max_events <= 0 treated as unlimited at runner.py:166, cli.py:92 ✓
+# - C025: stdout for data (tracer.py:33), stderr for commentary (tracer.py:357) ✓
+#
+# Canon: 32 claims, 5 decisions, 0 pending proposals
+# No new docs to process. Consolidation complete.
