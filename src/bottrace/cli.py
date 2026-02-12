@@ -9,6 +9,29 @@ from bottrace.runner import run_script
 # Default timeout in seconds (safety limit to prevent runaway execution)
 DEFAULT_TIMEOUT = 60
 
+DESCRIPTION = """\
+Runtime tracing and debugging for AI agents.
+
+Gives agents visibility into Python execution without interactive debuggers.
+Designed for headless operation with structured output."""
+
+EXAMPLES = """\
+Common workflows:
+
+  Find hotspots (what functions are called most):
+    bottrace run app.py --call-counts
+
+  Trace execution flow:
+    bottrace run app.py --calls --max-depth 3
+
+  Debug crashes (capture state on uncaught exception):
+    bottrace run app.py --on-exception snapshot --locals
+
+  Capture state at specific line:
+    bottrace run app.py --breakpoint file.py:42 --watch 'x' --json-out snap.json
+
+Use 'bottrace run --help' for all options."""
+
 
 class RunFlags:
     """Container for extracted run flags."""
@@ -24,7 +47,7 @@ class RunFlags:
         self.max_depth = None
         self.include_prefixes = []
         self.exclude_prefixes = []
-        self.no_comprehensions = False
+        self.no_comprehensions = True  # Skip comprehensions by default to reduce noise
         self.backend = "auto"
         # Breakpoint snapshot flags
         self.breakpoints = []
@@ -125,6 +148,9 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
         elif token == "--no-comprehensions":
             flags.no_comprehensions = True
             i += 1
+        elif token == "--comprehensions":
+            flags.no_comprehensions = False
+            i += 1
         elif token == "--backend":
             if i + 1 < len(bottrace_args):
                 flags.backend = bottrace_args[i + 1]
@@ -185,7 +211,9 @@ def main() -> int:
     """Main entry point for bottrace CLI."""
     parser = argparse.ArgumentParser(
         prog="bottrace",
-        description="A headless CLI debugging controller for Python",
+        description=DESCRIPTION,
+        epilog=EXAMPLES,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--version",
@@ -260,7 +288,12 @@ def main() -> int:
     run_parser.add_argument(
         "--no-comprehensions",
         action="store_true",
-        help="Skip tracing list/dict/set comprehensions and generator expressions",
+        help="Skip tracing comprehensions/generators (default: on)",
+    )
+    run_parser.add_argument(
+        "--comprehensions",
+        action="store_true",
+        help="Trace comprehensions/generators (off by default to reduce noise)",
     )
     run_parser.add_argument(
         "--backend",

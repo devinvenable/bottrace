@@ -132,8 +132,8 @@ def test_bottrace_run_backend_monitoring():
     assert "CALL main" in result.stdout
 
 
-def test_bottrace_run_comprehensions_present():
-    """Test that comprehension frames appear by default."""
+def test_bottrace_run_comprehensions_skipped_by_default():
+    """Test that comprehension frames are skipped by default (less noise)."""
     comp_script = EXAMPLES_DIR / "comprehensions.py"
     result = subprocess.run(
         [sys.executable, "-m", "bottrace", "run", str(comp_script), "--calls"],
@@ -141,22 +141,22 @@ def test_bottrace_run_comprehensions_present():
         text=True,
     )
     assert result.returncode == 0
-    # Note: Python 3.13+ inlines list/dict/set comprehensions, only genexpr is traced
-    assert "<genexpr>" in result.stdout
+    # Comprehensions skipped by default
+    assert "<genexpr>" not in result.stdout
+    assert "CALL helper" in result.stdout
 
 
-def test_bottrace_run_no_comprehensions():
-    """Test --no-comprehensions skips comprehension frames."""
+def test_bottrace_run_comprehensions_opt_in():
+    """Test --comprehensions enables tracing comprehension frames."""
     comp_script = EXAMPLES_DIR / "comprehensions.py"
     result = subprocess.run(
-        [sys.executable, "-m", "bottrace", "run", str(comp_script), "--calls", "--no-comprehensions"],
+        [sys.executable, "-m", "bottrace", "run", str(comp_script), "--calls", "--comprehensions"],
         capture_output=True,
         text=True,
     )
     assert result.returncode == 0
     # Note: Python 3.13+ inlines list/dict/set comprehensions, only genexpr is traced
-    assert "<genexpr>" not in result.stdout
-    assert "CALL helper" in result.stdout
+    assert "<genexpr>" in result.stdout
 
 
 def test_bottrace_run_call_counts():
