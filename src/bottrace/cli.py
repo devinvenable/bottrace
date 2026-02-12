@@ -30,7 +30,7 @@ Common workflows:
   Capture state at specific line:
     bottrace run app.py --breakpoint file.py:42 --watch 'x' --json-out snap.json
 
-Use 'bottrace run --help' for all options."""
+Full flag reference: bottrace run --help"""
 
 
 class RunFlags:
