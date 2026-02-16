@@ -416,10 +416,26 @@ class BreakpointTracer:
     def _capture_snapshot(self, frame, bp) -> None:
         """Capture a snapshot at breakpoint hit."""
         import time
-        from bottrace.breakpoints import capture_stack, evaluate_watch, Snapshot
+        from bottrace.breakpoints import (
+            capture_stack, evaluate_watch, evaluate_condition, Snapshot
+        )
 
-        # Track hit count
+        # Track hit count (always, even if condition is false)
         self._hit_counts[bp.original] = self._hit_counts.get(bp.original, 0) + 1
+
+        # Evaluate condition if present
+        if bp.condition:
+            result, error = evaluate_condition(bp.condition, frame)
+            if error:
+                # Log warning but don't capture snapshot
+                print(
+                    f"bottrace: condition error at {bp.original}: {error}",
+                    file=self._stream,
+                )
+                return
+            if not result:
+                # Condition is false, skip snapshot
+                return
 
         stack = capture_stack(
             frame,
@@ -544,9 +560,26 @@ class MonitoringBreakpointTracer:
 
     def _capture_snapshot(self, frame, bp) -> None:
         import time
-        from bottrace.breakpoints import capture_stack, evaluate_watch, Snapshot
+        from bottrace.breakpoints import (
+            capture_stack, evaluate_watch, evaluate_condition, Snapshot
+        )
 
+        # Track hit count (always, even if condition is false)
         self._hit_counts[bp.original] = self._hit_counts.get(bp.original, 0) + 1
+
+        # Evaluate condition if present
+        if bp.condition:
+            result, error = evaluate_condition(bp.condition, frame)
+            if error:
+                # Log warning but don't capture snapshot
+                print(
+                    f"bottrace: condition error at {bp.original}: {error}",
+                    file=self._stream,
+                )
+                return
+            if not result:
+                # Condition is false, skip snapshot
+                return
 
         stack = capture_stack(
             frame,

@@ -607,3 +607,286 @@ if __name__ == "__main__":
     # The 'marker' variable should be visible in locals
     # (meaning we're inside the function, not at import)
     assert snap["stack"][0]["function"] == "target"
+
+
+# Tests for conditional breakpoints (--condition)
+
+
+def test_conditional_breakpoint_basic(tmp_path):
+    """Test conditional breakpoint that only fires when condition is true."""
+    script = tmp_path / "cond_test.py"
+    script.write_text("""
+for i in range(10):
+    x = i * 2  # line 3 - breakpoint
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--condition", "i == 5",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    # Should only capture snapshot when i == 5
+    assert len(data["snapshots"]) == 1
+    assert data["snapshots"][0]["stack"][0]["locals"]["i"] == "5"
+
+
+def test_conditional_breakpoint_never_true(tmp_path):
+    """Test that no snapshots are captured when condition is never true."""
+    script = tmp_path / "never_true.py"
+    script.write_text("""
+for i in range(5):
+    x = i  # line 3
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--condition", "i > 100",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    assert json_out.exists()
+    data = json.loads(json_out.read_text())
+    # No snapshots because condition is never true
+    assert len(data["snapshots"]) == 0
+    # Hit count should still be recorded (breakpoint was hit but condition false)
+    assert "5 hits" in result.stderr
+
+
+def test_conditional_breakpoint_multiple_matches(tmp_path):
+    """Test condition that matches multiple times."""
+    script = tmp_path / "multi_match.py"
+    script.write_text("""
+for i in range(10):
+    x = i  # line 3
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--condition", "i % 3 == 0",  # i = 0, 3, 6, 9
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    # Should capture 4 snapshots (i = 0, 3, 6, 9)
+    assert len(data["snapshots"]) == 4
+
+
+def test_conditional_breakpoint_object_condition(tmp_path):
+    """Test condition with object checks like 'obj is None'."""
+    script = tmp_path / "obj_cond.py"
+    script.write_text("""
+def process(obj):
+    x = obj  # line 3
+
+process(None)
+process("valid")
+process(None)
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--condition", "obj is None",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    # Should capture 2 snapshots (when obj is None)
+    assert len(data["snapshots"]) == 2
+
+
+def test_conditional_breakpoint_syntax_error(tmp_path):
+    """Test condition with syntax error logs warning."""
+    script = tmp_path / "syntax_err.py"
+    script.write_text("""
+for i in range(3):
+    x = i  # line 3
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--condition", "i ==",  # syntax error
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # Should log condition error
+    assert "condition error" in result.stderr
+    assert "SyntaxError" in result.stderr
+    # No snapshots due to error
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 0
+
+
+def test_conditional_breakpoint_undefined_variable(tmp_path):
+    """Test condition referencing undefined variable."""
+    script = tmp_path / "undef_var.py"
+    script.write_text("""
+x = 1  # line 2
+y = 2
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:2",
+            "--condition", "undefined_var > 0",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # Should log condition error
+    assert "condition error" in result.stderr
+    assert "NameError" in result.stderr
+
+
+def test_conditional_breakpoint_with_watch(tmp_path):
+    """Test conditional breakpoint combined with watch expressions."""
+    script = tmp_path / "cond_watch.py"
+    script.write_text("""
+for i in range(5):
+    x = i * 10  # line 3
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--condition", "i == 3",
+            "--watch", "i * 10",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    # Watch should evaluate
+    assert data["snapshots"][0]["watches"][0]["value"] == "30"
+
+
+def test_conditional_breakpoint_without_condition(tmp_path):
+    """Test that breakpoints without condition work as before."""
+    script = tmp_path / "no_cond.py"
+    script.write_text("""
+for i in range(3):
+    x = i  # line 3
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    # All 3 iterations captured
+    assert len(data["snapshots"]) == 3
+
+
+def test_multiple_breakpoints_different_conditions(tmp_path):
+    """Test multiple breakpoints each with their own condition."""
+    script = tmp_path / "multi_bp_cond.py"
+    script.write_text("""
+for i in range(5):
+    a = i  # line 3
+    b = i * 2  # line 4
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--condition", "i == 1",
+            "--breakpoint", f"{script}:4",
+            "--condition", "i == 3",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    # 2 snapshots total: one at line 3 when i==1, one at line 4 when i==3
+    assert len(data["snapshots"]) == 2
+
+
+def test_conditional_breakpoint_truthy_values(tmp_path):
+    """Test that condition checks truthiness (not just True/False)."""
+    script = tmp_path / "truthy.py"
+    script.write_text("""
+items = []
+x = 1  # line 3
+items = [1, 2, 3]
+y = 2  # line 5
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:3",
+            "--condition", "items",  # empty list is falsy
+            "--breakpoint", f"{script}:5",
+            "--condition", "items",  # non-empty list is truthy
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    # Only line 5 should trigger (items is truthy there)
+    assert len(data["snapshots"]) == 1
+    assert data["snapshots"][0]["stack"][0]["lineno"] == 5

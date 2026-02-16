@@ -129,7 +129,7 @@ def run_script(
     include_prefixes: list[str] | None = None,
     exclude_prefixes: list[str] | None = None,
     no_comprehensions: bool = False,
-    breakpoints: list[str] | None = None,
+    breakpoints: list[str] | list[tuple[str, str | None]] | None = None,
     watches: list[str] | None = None,
     max_snapshots: int | None = None,
     json_out: str | None = None,
@@ -153,7 +153,7 @@ def run_script(
         include_prefixes: Additional prefixes to include in tracing.
         exclude_prefixes: Prefixes to exclude from tracing.
         no_comprehensions: Skip tracing list/dict/set comprehensions and generator expressions.
-        breakpoints: List of file:line breakpoint specifications.
+        breakpoints: List of file:line specs or (spec, condition) tuples.
         watches: List of watch expressions to evaluate at breakpoints.
         max_snapshots: Maximum number of snapshots to capture.
         json_out: Path to write JSON output for breakpoint snapshots.
@@ -243,11 +243,15 @@ def run_script(
         if breakpoints:
             from bottrace.breakpoints import parse_breakpoint, SnapshotWriter
 
-            # Parse breakpoints
+            # Parse breakpoints - handle both old format (str) and new format (tuple)
             parsed_bps = []
-            for bp_spec in breakpoints:
+            for bp_item in breakpoints:
+                if isinstance(bp_item, tuple):
+                    bp_spec, condition = bp_item
+                else:
+                    bp_spec, condition = bp_item, None
                 try:
-                    parsed_bps.append(parse_breakpoint(bp_spec))
+                    parsed_bps.append(parse_breakpoint(bp_spec, condition=condition))
                 except ValueError as e:
                     print(f"bottrace: error: {e}", file=sys.stderr)
                     return 1

@@ -30,6 +30,9 @@ Common workflows:
   Capture state at specific line:
     bottrace run app.py --breakpoint file.py:42 --watch 'x' --json-out snap.json
 
+  Conditional breakpoint (only break when condition is true):
+    bottrace run app.py --breakpoint loop.py:10 --condition "i == 50"
+
 Full flag reference: bottrace run --help"""
 
 
@@ -50,7 +53,7 @@ class RunFlags:
         self.no_comprehensions = True  # Skip comprehensions by default to reduce noise
         self.backend = "auto"
         # Breakpoint snapshot flags
-        self.breakpoints = []
+        self.breakpoints = []  # List of (spec, condition) tuples
         self.watches = []
         self.max_snapshots = None
         self.json_out = None
@@ -160,7 +163,22 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
                 i += 1
         elif token == "--breakpoint":
             if i + 1 < len(bottrace_args):
-                flags.breakpoints.append(bottrace_args[i + 1])
+                # Store as (spec, condition) tuple; condition added later by --condition
+                flags.breakpoints.append((bottrace_args[i + 1], None))
+                i += 2
+            else:
+                remaining.append(token)
+                i += 1
+        elif token == "--condition":
+            if i + 1 < len(bottrace_args):
+                condition = bottrace_args[i + 1]
+                # Associate with the most recent breakpoint
+                if flags.breakpoints:
+                    last_bp, _ = flags.breakpoints[-1]
+                    flags.breakpoints[-1] = (last_bp, condition)
+                else:
+                    # No breakpoint to attach to - will be caught as error later
+                    pass
                 i += 2
             else:
                 remaining.append(token)
@@ -306,6 +324,12 @@ def main() -> int:
         action="append",
         metavar="FILE:LINE",
         help="Capture snapshot when execution reaches file:line (repeatable)",
+    )
+    run_parser.add_argument(
+        "--condition",
+        action="append",
+        metavar="EXPR",
+        help="Only capture snapshot if EXPR is truthy (applies to preceding --breakpoint)",
     )
     run_parser.add_argument(
         "--watch",

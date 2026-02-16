@@ -27,6 +27,7 @@ class Breakpoint:
     filepath: str      # Absolute path for matching
     lineno: int
     original: str      # Original user input for error messages
+    condition: str | None = None  # Optional condition expression
 
 
 @dataclass
@@ -150,7 +151,11 @@ def _adjust_def_breakpoint(filepath: str, lineno: int) -> tuple[int, str | None]
     return lineno, None
 
 
-def parse_breakpoint(spec: str, warn_stream: TextIO | None = None) -> Breakpoint:
+def parse_breakpoint(
+    spec: str,
+    warn_stream: TextIO | None = None,
+    condition: str | None = None,
+) -> Breakpoint:
     """
     Parse 'file:line' format.
 
@@ -161,6 +166,7 @@ def parse_breakpoint(spec: str, warn_stream: TextIO | None = None) -> Breakpoint
     Args:
         spec: String like "app/core.py:141"
         warn_stream: Stream to print adjustment warnings (default: stderr)
+        condition: Optional condition expression (e.g., "x > 10")
 
     Returns:
         Breakpoint with absolute filepath
@@ -189,7 +195,12 @@ def parse_breakpoint(spec: str, warn_stream: TextIO | None = None) -> Breakpoint
         stream = warn_stream if warn_stream is not None else sys.stderr
         print(f"bottrace: {warning}", file=stream)
 
-    return Breakpoint(filepath=abs_path, lineno=adjusted_lineno, original=spec)
+    return Breakpoint(
+        filepath=abs_path,
+        lineno=adjusted_lineno,
+        original=spec,
+        condition=condition,
+    )
 
 
 def capture_stack(
@@ -234,18 +245,16 @@ def capture_stack(
     return frames
 
 
-def evaluate_watch(expr: str, frame) -> WatchResult:
+def _make_safe_globals(frame) -> dict:
     """
-    Safely evaluate a watch expression in frame context.
+    Build a restricted globals dict for safe expression evaluation.
 
     Args:
-        expr: Expression like "len(items)" or "self.name"
         frame: Frame object providing locals/globals context
 
     Returns:
-        WatchResult with value or error
+        Dict with safe builtins and frame globals (excluding dunder names)
     """
-    # Build restricted globals with safe builtins only
     safe_globals = {}
     for name in SAFE_BUILTINS:
         if hasattr(builtins, name):
@@ -259,7 +268,44 @@ def evaluate_watch(expr: str, frame) -> WatchResult:
 
     # Restrict __builtins__ access
     safe_globals['__builtins__'] = {}
+    return safe_globals
 
+
+def evaluate_condition(expr: str, frame) -> tuple[bool, str | None]:
+    """
+    Safely evaluate a condition expression in frame context.
+
+    Args:
+        expr: Boolean expression like "x > 10" or "obj is None"
+        frame: Frame object providing locals/globals context
+
+    Returns:
+        Tuple of (result, error_message).
+        - If evaluation succeeds: (bool(value), None)
+        - If evaluation fails: (False, error_string)
+    """
+    safe_globals = _make_safe_globals(frame)
+    eval_locals = frame.f_locals
+
+    try:
+        value = eval(expr, safe_globals, eval_locals)
+        return (bool(value), None)
+    except Exception as e:
+        return (False, f"{type(e).__name__}: {e}")
+
+
+def evaluate_watch(expr: str, frame) -> WatchResult:
+    """
+    Safely evaluate a watch expression in frame context.
+
+    Args:
+        expr: Expression like "len(items)" or "self.name"
+        frame: Frame object providing locals/globals context
+
+    Returns:
+        WatchResult with value or error
+    """
+    safe_globals = _make_safe_globals(frame)
     eval_locals = frame.f_locals
 
     try:
@@ -339,9 +385,9 @@ class SnapshotWriter:
         sys.stderr.flush()
 
     def finalize(self) -> None:
-        """Finalize output (no-op since we flush incrementally, kept for API compat)."""
-        # Already flushed after each add(), but flush once more for safety
-        if self.output_path and self.snapshots:
+        """Finalize output - ensures JSON file is written even if no snapshots."""
+        # Always write if output_path is set (ensures file exists even with 0 snapshots)
+        if self.output_path:
             self._flush_to_file()
 
     @property
