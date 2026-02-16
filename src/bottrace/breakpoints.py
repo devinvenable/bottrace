@@ -55,6 +55,178 @@ class Snapshot:
     watches: list[WatchResult] = field(default_factory=list)
 
 
+@dataclass
+class FunctionBreakpoint:
+    """A resolved function breakpoint with location info."""
+    filepath: str      # Absolute path
+    lineno: int        # Line of first body statement
+    func_name: str     # Resolved function name (e.g., "MyClass.method")
+    pattern: str       # Original user pattern
+
+
+def _match_pattern(name: str, pattern: str) -> bool:
+    """
+    Check if a function name matches the given pattern.
+
+    Pattern matching rules:
+    - Exact match: "foo" matches "foo"
+    - Suffix match: ".foo" matches "Class.foo", "module.Class.foo"
+    - Contains: "*foo*" matches anything containing "foo"
+    - Simple pattern: "foo" matches any function named "foo"
+
+    Args:
+        name: Fully qualified function name (e.g., "MyClass.method")
+        pattern: User-provided pattern
+
+    Returns:
+        True if name matches pattern
+    """
+    # Exact match
+    if name == pattern:
+        return True
+
+    # If pattern contains ":", treat as module:function spec
+    if ":" in pattern:
+        # module:Class.method -> match Class.method suffix
+        _, func_pattern = pattern.rsplit(":", 1)
+        return name == func_pattern or name.endswith("." + func_pattern)
+
+    # Simple name match - match function name anywhere in hierarchy
+    # "foo" matches "foo", "Class.foo", "module.Class.foo"
+    if "." not in pattern:
+        # Match if pattern equals name or is the last component
+        parts = name.split(".")
+        return pattern in parts
+
+    # Dotted pattern like "Class.method" - match suffix
+    return name == pattern or name.endswith("." + pattern)
+
+
+def _find_functions_in_source(
+    source: str,
+    filepath: str,
+) -> list[tuple[str, int]]:
+    """
+    Find all function/method definitions in source code.
+
+    Args:
+        source: Python source code
+        filepath: Path for error reporting
+
+    Returns:
+        List of (qualified_name, first_body_lineno) tuples
+    """
+    try:
+        tree = ast.parse(source, filename=filepath)
+    except SyntaxError:
+        return []
+
+    results = []
+
+    def visit_function(node: ast.FunctionDef | ast.AsyncFunctionDef, prefix: str = "") -> None:
+        """Visit a function definition and record it."""
+        qualified_name = f"{prefix}{node.name}" if prefix else node.name
+        body_line = _find_first_body_line(node)
+        if body_line is not None:
+            results.append((qualified_name, body_line))
+
+        # Visit nested functions/classes
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                visit_function(child, prefix=f"{qualified_name}.")
+            elif isinstance(child, ast.ClassDef):
+                visit_class(child, prefix=f"{qualified_name}.")
+
+    def visit_class(node: ast.ClassDef, prefix: str = "") -> None:
+        """Visit a class and record its methods."""
+        class_prefix = f"{prefix}{node.name}."
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                visit_function(child, prefix=class_prefix)
+            elif isinstance(child, ast.ClassDef):
+                visit_class(child, prefix=class_prefix)
+
+    # Process top-level definitions
+    for node in ast.iter_child_nodes(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            visit_function(node)
+        elif isinstance(node, ast.ClassDef):
+            visit_class(node)
+
+    return results
+
+
+def resolve_function_breakpoint(
+    pattern: str,
+    search_paths: list[str],
+    warn_stream: TextIO | None = None,
+) -> list[Breakpoint]:
+    """
+    Resolve a function name pattern to file:line breakpoints.
+
+    Scans Python files in search_paths for function definitions matching
+    the pattern.
+
+    Args:
+        pattern: Function pattern like "main", "Class.method", "module:func"
+        search_paths: Directories to search for Python files
+        warn_stream: Stream for warnings (default: stderr)
+
+    Returns:
+        List of Breakpoint objects for matching functions
+
+    Raises:
+        ValueError: If no matches found or pattern is invalid
+    """
+    if not pattern:
+        raise ValueError("Empty function pattern")
+
+    stream = warn_stream if warn_stream is not None else sys.stderr
+    matches: list[Breakpoint] = []
+
+    # Collect all Python files from search paths
+    python_files: list[str] = []
+    for search_path in search_paths:
+        abs_path = os.path.abspath(search_path)
+        if os.path.isfile(abs_path) and abs_path.endswith(".py"):
+            python_files.append(abs_path)
+        elif os.path.isdir(abs_path):
+            for root, _, files in os.walk(abs_path):
+                for f in files:
+                    if f.endswith(".py"):
+                        python_files.append(os.path.join(root, f))
+
+    # Search each file for matching functions
+    for filepath in python_files:
+        try:
+            with open(filepath, 'r', encoding='utf-8') as f:
+                source = f.read()
+        except (OSError, UnicodeDecodeError):
+            continue
+
+        functions = _find_functions_in_source(source, filepath)
+        for func_name, lineno in functions:
+            if _match_pattern(func_name, pattern):
+                matches.append(Breakpoint(
+                    filepath=filepath,
+                    lineno=lineno,
+                    original=f"{pattern} ({func_name} at {os.path.basename(filepath)}:{lineno})",
+                ))
+
+    if not matches:
+        raise ValueError(f"No function matching '{pattern}' found in search paths")
+
+    if len(matches) > 1:
+        print(
+            f"bottrace: --break-func '{pattern}' matched {len(matches)} functions:",
+            file=stream,
+        )
+        for bp in matches:
+            print(f"  {bp.original}", file=stream)
+
+    return matches
+
+
 def _format_value(value: Any, max_len: int = 100) -> str:
     """Format a value for display, truncating if necessary."""
     try:

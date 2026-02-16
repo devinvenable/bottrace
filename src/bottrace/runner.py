@@ -130,6 +130,7 @@ def run_script(
     exclude_prefixes: list[str] | None = None,
     no_comprehensions: bool = False,
     breakpoints: list[str] | None = None,
+    break_funcs: list[str] | None = None,
     watches: list[str] | None = None,
     max_snapshots: int | None = None,
     json_out: str | None = None,
@@ -154,6 +155,7 @@ def run_script(
         exclude_prefixes: Prefixes to exclude from tracing.
         no_comprehensions: Skip tracing list/dict/set comprehensions and generator expressions.
         breakpoints: List of file:line breakpoint specifications.
+        break_funcs: List of function name patterns to break on.
         watches: List of watch expressions to evaluate at breakpoints.
         max_snapshots: Maximum number of snapshots to capture.
         json_out: Path to write JSON output for breakpoint snapshots.
@@ -240,14 +242,23 @@ def run_script(
                 watchdog.set_tracer(tracer, count_calls=count_calls)
 
         # Set up breakpoint tracer if requested
-        if breakpoints:
-            from bottrace.breakpoints import parse_breakpoint, SnapshotWriter
+        if breakpoints or break_funcs:
+            from bottrace.breakpoints import parse_breakpoint, resolve_function_breakpoint, SnapshotWriter
 
-            # Parse breakpoints
+            # Parse file:line breakpoints
             parsed_bps = []
-            for bp_spec in breakpoints:
+            for bp_spec in (breakpoints or []):
                 try:
                     parsed_bps.append(parse_breakpoint(bp_spec))
+                except ValueError as e:
+                    print(f"bottrace: error: {e}", file=sys.stderr)
+                    return 1
+
+            # Resolve function breakpoints to file:line
+            for func_pattern in (break_funcs or []):
+                try:
+                    func_bps = resolve_function_breakpoint(func_pattern, all_includes)
+                    parsed_bps.extend(func_bps)
                 except ValueError as e:
                     print(f"bottrace: error: {e}", file=sys.stderr)
                     return 1
