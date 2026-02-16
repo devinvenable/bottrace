@@ -609,6 +609,278 @@ if __name__ == "__main__":
     assert snap["stack"][0]["function"] == "target"
 
 
+# Tests for --break-func (function name breakpoints)
+
+
+def test_break_func_simple_function(tmp_path):
+    """Test --break-func with a simple function name."""
+    script = tmp_path / "func_test.py"
+    script.write_text("""
+def greet(name):
+    return f"Hello, {name}!"
+
+def main():
+    msg = greet("world")
+    print(msg)
+
+if __name__ == "__main__":
+    main()
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--break-func", "greet",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    assert json_out.exists()
+
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    snap = data["snapshots"][0]
+    assert snap["stack"][0]["function"] == "greet"
+    assert "name" in snap["stack"][0]["locals"]
+    assert snap["stack"][0]["locals"]["name"] == "'world'"
+
+
+def test_break_func_class_method(tmp_path):
+    """Test --break-func with Class.method pattern."""
+    script = tmp_path / "class_test.py"
+    script.write_text("""
+class Calculator:
+    def __init__(self, value):
+        self.value = value
+
+    def add(self, x):
+        return self.value + x
+
+    def multiply(self, x):
+        return self.value * x
+
+class OtherClass:
+    def add(self, x):
+        return x + 100
+
+if __name__ == "__main__":
+    calc = Calculator(10)
+    print(calc.add(5))
+    print(calc.multiply(3))
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--break-func", "Calculator.add",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    snap = data["snapshots"][0]
+    assert snap["stack"][0]["function"] == "add"
+    # Should have self and x in locals
+    assert "self" in snap["stack"][0]["locals"]
+    assert "x" in snap["stack"][0]["locals"]
+
+
+def test_break_func_matches_all_methods_with_same_name(tmp_path):
+    """Test that --break-func matches all methods with the same name."""
+    script = tmp_path / "multi_method.py"
+    script.write_text("""
+class A:
+    def process(self):
+        return "A"
+
+class B:
+    def process(self):
+        return "B"
+
+if __name__ == "__main__":
+    a = A()
+    b = B()
+    print(a.process())
+    print(b.process())
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--break-func", "process",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    # Should warn about multiple matches
+    assert "matched 2 functions" in result.stderr
+    # Both calls should be captured
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 2
+
+
+def test_break_func_no_match_error(tmp_path):
+    """Test error handling when no function matches."""
+    script = tmp_path / "no_match.py"
+    script.write_text("""
+def foo():
+    pass
+
+if __name__ == "__main__":
+    foo()
+""")
+
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--break-func", "nonexistent_function",
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 1
+    assert "No function matching 'nonexistent_function' found" in result.stderr
+
+
+def test_break_func_with_watch(tmp_path):
+    """Test --break-func combined with --watch."""
+    script = tmp_path / "watch_test.py"
+    script.write_text("""
+def calculate(a, b):
+    result = a + b
+    return result
+
+if __name__ == "__main__":
+    print(calculate(10, 20))
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--break-func", "calculate",
+            "--watch", "a + b",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    watches = data["snapshots"][0]["watches"]
+    assert len(watches) == 1
+    assert watches[0]["expression"] == "a + b"
+    assert watches[0]["value"] == "30"
+
+
+def test_break_func_combined_with_breakpoint(tmp_path):
+    """Test --break-func combined with --breakpoint."""
+    script = tmp_path / "combined.py"
+    script.write_text("""
+def target():
+    x = 1
+    return x
+
+y = 2  # line 6 - breakpoint here
+
+if __name__ == "__main__":
+    print(y)
+    target()
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--breakpoint", f"{script}:6",
+            "--break-func", "target",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    # Should have 2 snapshots: one from --breakpoint, one from --break-func
+    assert len(data["snapshots"]) == 2
+
+
+def test_break_func_nested_function(tmp_path):
+    """Test --break-func with nested function."""
+    script = tmp_path / "nested.py"
+    script.write_text("""
+def outer():
+    def inner():
+        return 42
+    return inner()
+
+if __name__ == "__main__":
+    print(outer())
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--break-func", "inner",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    assert data["snapshots"][0]["stack"][0]["function"] == "inner"
+
+
+def test_break_func_async_function(tmp_path):
+    """Test --break-func with async function."""
+    script = tmp_path / "async_test.py"
+    script.write_text("""
+import asyncio
+
+async def fetch_data():
+    return "data"
+
+if __name__ == "__main__":
+    asyncio.run(fetch_data())
+""")
+
+    json_out = tmp_path / "trace.json"
+    result = subprocess.run(
+        [
+            sys.executable, "-m", "bottrace", "run", str(script),
+            "--break-func", "fetch_data",
+            "--json-out", str(json_out),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, f"stderr: {result.stderr}"
+    data = json.loads(json_out.read_text())
+    assert len(data["snapshots"]) == 1
+    assert data["snapshots"][0]["stack"][0]["function"] == "fetch_data"
+
 # Tests for conditional breakpoints (--condition)
 
 

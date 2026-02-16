@@ -30,6 +30,10 @@ Common workflows:
   Capture state at specific line:
     bottrace run app.py --breakpoint file.py:42 --watch 'x' --json-out snap.json
 
+  Break on function by name (no line number needed):
+    bottrace run app.py --break-func "process_data"
+    bottrace run app.py --break-func "MyClass.handle_request"
+
   Conditional breakpoint (only break when condition is true):
     bottrace run app.py --breakpoint loop.py:10 --condition "i == 50"
 
@@ -54,6 +58,7 @@ class RunFlags:
         self.backend = "auto"
         # Breakpoint snapshot flags
         self.breakpoints = []  # List of (spec, condition) tuples
+        self.break_funcs = []
         self.watches = []
         self.max_snapshots = None
         self.json_out = None
@@ -179,6 +184,13 @@ def _extract_run_flags(argv: list[str]) -> tuple[RunFlags, list[str]]:
                 else:
                     # No breakpoint to attach to - will be caught as error later
                     pass
+                i += 2
+            else:
+                remaining.append(token)
+                i += 1
+        elif token == "--break-func":
+            if i + 1 < len(bottrace_args):
+                flags.break_funcs.append(bottrace_args[i + 1])
                 i += 2
             else:
                 remaining.append(token)
@@ -326,6 +338,13 @@ def main() -> int:
         help="Capture snapshot when execution reaches file:line (repeatable)",
     )
     run_parser.add_argument(
+        "--break-func",
+        action="append",
+        metavar="PATTERN",
+        help="Break when function matching PATTERN is called (repeatable). "
+        "PATTERN can be: function_name, Class.method, or module:func",
+    )
+    run_parser.add_argument(
         "--condition",
         action="append",
         metavar="EXPR",
@@ -391,6 +410,7 @@ def main() -> int:
             no_comprehensions=flags.no_comprehensions,
             backend=flags.backend,
             breakpoints=flags.breakpoints or None,
+            break_funcs=flags.break_funcs or None,
             watches=flags.watches or None,
             max_snapshots=flags.max_snapshots,
             json_out=flags.json_out,
