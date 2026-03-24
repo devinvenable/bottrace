@@ -130,7 +130,7 @@ bottrace run <script.py> [script_args...] [options]
 |------|-------------|
 | `--calls` | Enable call/return tracing |
 | `--call-counts` | Include aggregated call frequency per function (Note: Misses C → Python calls) |
-| `--trace` | Enable line-level tracing (verbose) |
+| `--trace` | Enable line-level tracing (verbose) *(Planned — not yet implemented)* |
 | `--max-depth N` | Limit trace depth to N levels |
 
 #### Filtering Options
@@ -139,15 +139,15 @@ bottrace run <script.py> [script_args...] [options]
 |------|-------------|
 | `--include PREFIX` | Only trace files matching prefix |
 | `--exclude PREFIX` | Exclude files matching prefix |
-| `--include-stdlib` | Include standard library in traces |
-| `--include-all` | Trace everything (no filtering) |
+| `--include-stdlib` | Include standard library in traces *(Planned — not yet implemented)* |
+| `--include-all` | Trace everything (no filtering) *(Planned — not yet implemented)* |
 
 #### Exception Options
 
 | Flag | Description |
 |------|-------------|
 | `--on-exception snapshot` | Dump stack on uncaught exception |
-| `--show-locals N` | Include locals for top N frames |
+| `--locals` | Include locals in exception snapshots (boolean flag) |
 
 #### Bounding Options
 
@@ -160,8 +160,8 @@ bottrace run <script.py> [script_args...] [options]
 
 | Flag | Description |
 |------|-------------|
-| `--json` | Output as JSON |
-| `--ndjson` | Output as newline-delimited JSON |
+| `--json` | Output as JSON *(Planned — not yet implemented)* |
+| `--ndjson` | Output as newline-delimited JSON *(Planned — not yet implemented)* |
 
 ---
 
@@ -233,11 +233,11 @@ Structured output modes (`--json`, `--ndjson`, future CSV) are intended to suppo
 | 0 | Success (target exited 0) |
 | 1-124 | Target's exit code (passed through) |
 | 124 | Timeout (matching Unix `timeout` command) |
-| 125 | bottrace internal error (target didn't run) |
-| 126 | Target script not executable |
-| 127 | Target script not found |
+| 125 | bottrace internal error (target didn't run) *(not yet implemented)* |
+| 126 | Target script not executable *(not yet implemented)* |
+| 127 | Target script not found *(not yet implemented)* |
 
-> **Note:** Codes 125-127 follow git/xargs conventions for tool-level errors vs target errors.
+> **Note:** Codes 125-127 follow git/xargs conventions for tool-level errors vs target errors. These are currently not distinguished from the target's exit code.
 
 ---
 
@@ -246,7 +246,7 @@ Structured output modes (`--json`, `--ndjson`, future CSV) are intended to suppo
 ### 8.1 Environment
 
 - Must run on Ubuntu Linux
-- Must run under Python 3.8+
+- Must run under Python 3.10+
 - Must not require privileged access
 - Must degrade gracefully under high tracing overhead
 
@@ -285,7 +285,7 @@ Structured output modes (`--json`, `--ndjson`, future CSV) are intended to suppo
 - [x] Depth limiting (`--max-depth`)
 - [x] Path-based filtering (`--include`, `--exclude`)
 - [x] Exception snapshots (`--on-exception snapshot`)
-- [x] Optional locals display (`--show-locals`)
+- [x] Optional locals display (`--locals`)
 - [x] Timeout handling (`--timeout`)
 - [x] Event limiting (`--max-events`)
 - [x] Smart defaults (exclude site-packages)
@@ -318,7 +318,7 @@ bottrace run app.py --calls --max-depth 3
 ### Exception Debugging
 
 ```bash
-bottrace run buggy.py --on-exception snapshot --show-locals 2
+bottrace run buggy.py --on-exception snapshot --locals
 ```
 
 ### Focused Trace (Exclude Dependencies)
