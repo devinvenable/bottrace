@@ -6,6 +6,8 @@ import os
 import sys
 from typing import Iterable, TextIO
 
+from bottrace._utils import is_included
+
 
 class MaxEventsReached(Exception):
     """Raised when max_events limit is reached."""
@@ -44,18 +46,7 @@ class CallTracer:
         self._comprehension_names = {"<listcomp>", "<dictcomp>", "<setcomp>", "<genexpr>"}
 
     def _is_included(self, filename: str) -> bool:
-        if not filename or filename.startswith("<"):
-            return False
-        abs_path = os.path.abspath(filename)
-        # Check exclusions first (they take precedence)
-        for prefix in self._exclude_prefixes:
-            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
-                return False
-        # Check inclusions
-        for prefix in self._include_prefixes:
-            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
-                return True
-        return False
+        return is_included(filename, self._include_prefixes, self._exclude_prefixes)
 
     def trace(self, frame, event: str, arg):
         if self._limit_reached:
@@ -168,16 +159,7 @@ class MonitoringCallTracer:
         self._installed = False
 
     def _is_included(self, filename: str) -> bool:
-        if not filename or filename.startswith("<"):
-            return False
-        abs_path = os.path.abspath(filename)
-        for prefix in self._exclude_prefixes:
-            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
-                return False
-        for prefix in self._include_prefixes:
-            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
-                return True
-        return False
+        return is_included(filename, self._include_prefixes, self._exclude_prefixes)
 
     def _check_limit(self) -> bool:
         if self._max_events is not None and self._event_count >= self._max_events:
@@ -371,19 +353,7 @@ class BreakpointTracer:
         self._exclude_prefixes = [os.path.abspath(p) for p in (exclude_prefixes or [])]
 
     def _is_included(self, filename: str) -> bool:
-        """Check if file should be traced (same logic as CallTracer)."""
-        if not filename or filename.startswith("<"):
-            return False
-        abs_path = os.path.abspath(filename)
-        # Check exclusions first (they take precedence)
-        for prefix in self._exclude_prefixes:
-            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
-                return False
-        # Check inclusions
-        for prefix in self._include_prefixes:
-            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
-                return True
-        return False
+        return is_included(filename, self._include_prefixes, self._exclude_prefixes)
 
     def trace(self, frame, event: str, arg):
         """Trace function for sys.settrace - handles 'line' events for breakpoints."""
@@ -519,16 +489,7 @@ class MonitoringBreakpointTracer:
         self._installed = False
 
     def _is_included(self, filename: str) -> bool:
-        if not filename or filename.startswith("<"):
-            return False
-        abs_path = os.path.abspath(filename)
-        for prefix in self._exclude_prefixes:
-            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
-                return False
-        for prefix in self._include_prefixes:
-            if abs_path == prefix or abs_path.startswith(prefix + os.sep):
-                return True
-        return False
+        return is_included(filename, self._include_prefixes, self._exclude_prefixes)
 
     def _on_line(self, code, lineno):
         if self._limit_reached:
