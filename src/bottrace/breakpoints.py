@@ -11,6 +11,8 @@ import time
 from dataclasses import dataclass, field, asdict
 from typing import Any, TextIO
 
+from bottrace._utils import _format_value
+
 
 # Safe builtins for watch expression evaluation
 SAFE_BUILTINS = {
@@ -226,18 +228,6 @@ def resolve_function_breakpoint(
             print(f"  {bp.original}", file=stream)
 
     return matches
-
-
-def _format_value(value: Any, max_len: int = 100) -> str:
-    """Format a value for display, truncating if necessary."""
-    try:
-        r = repr(value)
-    except Exception:
-        r = "<error formatting value>"
-
-    if len(r) > max_len:
-        return r[:max_len - 3] + "..."
-    return r
 
 
 def _is_docstring(node: ast.stmt) -> bool:
