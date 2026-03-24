@@ -23,12 +23,6 @@ EXIT_TIMEOUT = 124
 EXIT_SIGINT = 130
 
 
-class TimeoutError(Exception):
-    """Raised when script execution times out."""
-
-    pass
-
-
 class WatchdogTimeout:
     """
     Watchdog thread that enforces timeout by calling os._exit().
