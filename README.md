@@ -2,10 +2,12 @@
 
 A headless CLI debugging controller for Python. Designed for both humans and LLM agents.
 
+![bottrace demo](demo.gif)
+
 ## Installation
 
 ```bash
-pip install -e .
+pip install bottrace
 ```
 
 ## Quick Start
