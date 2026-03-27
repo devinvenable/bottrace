@@ -53,6 +53,7 @@ bottrace run <script.py> [script_args...] [options]
 |------|-------------|
 | `--calls` | Emit CALL/RETURN events for each function |
 | `--call-counts` | Show aggregated call frequency summary (Note: Misses C → Python calls) |
+| `--no-comprehensions` | Suppress comprehension/genexpr call events |
 | `--max-depth N` | Limit trace depth to N levels |
 
 ### Filtering Options
@@ -316,7 +317,7 @@ bottrace run app.py --calls --max-depth 3 --max-events 1000
 
 ## Real-World Example: Tracing a Pygame Game
 
-Tested on a 199-file Pygame/OpenGL game (retr0space):
+Tested on a 199-file Pygame/OpenGL game:
 
 ```bash
 # Run headlessly with virtual framebuffer
