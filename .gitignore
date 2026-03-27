@@ -40,3 +40,14 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+
+# Internal dev/orchestration files
+.agent-registry.json
+.agent-tasks.db
+.axon-prompts/
+.consolidation-done
+.unanswered-questions
+canon/
+worktrees/
+logs/
+icon.png
